@@ -247,9 +247,9 @@ def _health(src, used, n, notes, status=None):
         elif used == "skipped":
             status = "skipped"
         else:
-            status = "ok" if n else "quiet"
+            status = "ok" if n else "no new items"
             if used != src.get("method"):
-                status = "fallback" if n else "fallback, quiet"
+                status = "fallback" if n else "fallback, no new items"
     return {"worker": src["worker"], "id": src["id"], "name": src["name"], "method": src.get("method"),
             "used": used or "-", "items": n, "status": status, "detail": "; ".join(notes)[:300]}
 
@@ -296,7 +296,7 @@ def _search(worker, pending, ctx, health):
         if src.get("contract_urls"):
             row = next((h for h in health if h["id"] == src["id"]), None)
             if row:
-                row.update(items=row["items"] + n, used="rss + search", status="ok" if row["items"] + n else "quiet")
+                row.update(items=row["items"] + n, used="rss + search", status="ok" if row["items"] + n else "no new items")
         else:
             health.append(_health(src, "search", n, notes))
     return [it for it in got if not items.excluded(it["url"])]
