@@ -12,7 +12,9 @@ ALLOWLIST = [
     "Transport Layer", "Tracking Layer", "Integrated Air and Missile Defense",
     "Integrated Battle Command System", "flag officer", "flag officers",
     "Adaptive Engine", "Breakthrough Energy", "accelerator", "accelerators",
-    "Integrated Review", "Dynamic Force Employment",
+    "Integrated Review",
+    "Accelerated Capability Event", "Accelerated Capability Events",
+    "Thor Dynamics", "General Dynamics", "Dynamic Force Employment",
 ]
 DASHES = ("—", "–")  # em dash, en dash used as a dash
 

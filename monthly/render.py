@@ -12,6 +12,12 @@ def _links(links):
     return f' <span style="{GREY}">{" · ".join(parts)}</span>' if parts else ""
 
 
+def _lead(text):
+    """A bold run-in headline, closed with a period so it doesn't run into the body."""
+    text = text.strip()
+    return f"<b>{e_(text if text[-1:] in '.?!\"' else text + '.')}</b>"
+
+
 def _h2(text):
     return (f'<h2 style="font-size:20px;border-bottom:2px solid #1a3d6d;padding-bottom:4px;'
             f'margin:30px 0 10px 0">{e_(text)}</h2>')
@@ -22,7 +28,7 @@ def _section(sec, name):
     if sec.get("bottom_line"):
         out.append(f'<p style="margin:0 0 8px 0"><b>{e_(sec["bottom_line"])}</b></p>')
     for it in sec.get("items", []):
-        out.append(f'<p style="margin:0 0 8px 0"><b>{e_(it["headline"])}</b> '
+        out.append(f'<p style="margin:0 0 8px 0">{_lead(it["headline"])} '
                    f'{e_(it["body"])}{_links(it.get("links"))}</p>')
     debate = sec.get("debate") or {}
     if debate.get("text"):
@@ -46,7 +52,7 @@ def build(d, profile, month_label, window, footer=None):
     big = d.get("big_argument") or {}
     if big.get("argument"):
         parts += [_h2("The big argument"),
-                  f'<p style="margin:0 0 8px 0"><b>{e_(big["title"])}</b> {e_(big["argument"])}</p>',
+                  f'<p style="margin:0 0 8px 0">{_lead(big["title"])} {e_(big["argument"])}</p>',
                   f'<p style="margin:0 0 8px 0">{e_(big["camps"])}{_links(big.get("links"))}</p>']
 
     for group, specs in (("The services", profile["services"]), ("The domains", profile["domains"])):

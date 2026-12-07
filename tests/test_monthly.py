@@ -152,6 +152,17 @@ def test_render_orders_sections_and_skips_empty():
     assert "HTTP 403" in text and ";" not in text
 
 
+def test_run_in_headlines_get_a_stop_and_labels_skip_word_count():
+    d = digest()
+    d["sections"][0]["items"][0]["headline"] = "Hanwha wins a hull"
+    html = render.build(d, PROFILE, "November 2026", (date(2026, 11, 1), date(2026, 11, 30)), "")
+    assert "<b>Hanwha wins a hull.</b>" in html and "<b>How much survives.</b>" in html
+    before = main.word_count(d)
+    d["sections"][0]["items"][0]["links"][0]["label"] = "A much longer source label here"
+    assert main.word_count(d) == before
+    assert lint.problems("Thor Dynamics joined the Accelerated Capability Event.") == []
+
+
 def test_lint_walks_digest_and_replaces():
     d = digest()
     d["sections"][1]["items"][0]["body"] = "Vendors leverage an IL5 pipeline. It is fast."

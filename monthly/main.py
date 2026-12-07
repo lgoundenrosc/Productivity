@@ -216,7 +216,8 @@ def polish(d, profile, style, use_claude):
 
 
 def word_count(d):
-    return sum(len(t.split()) for _, t in lint.walk_text(d))
+    """Words of prose, leaving out link labels, which are mostly source names."""
+    return sum(len(t.split()) for path, t in lint.walk_text(d) if path[-1] != "label")
 
 
 # ---------- main ----------
