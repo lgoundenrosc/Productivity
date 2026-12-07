@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Think Tank</title>
+  <entry>
+    <title>Taiwan's drone industry needs a buyer</title>
+    <link href="https://thinktank.org/analysis/taiwan-drones"/>
+    <updated>2026-12-04T15:00:00Z</updated>
+    <author><name>A. Analyst</name></author>
+    <summary>Taipei's suppliers lack a domestic customer.</summary>
+  </entry>
+  <entry>
+    <title>Farm subsidies and rural voters</title>
+    <link href="https://thinktank.org/analysis/farm"/>
+    <updated>2026-12-04T15:00:00Z</updated>
+    <summary>Nothing about defense here.</summary>
+  </entry>
+</feed>

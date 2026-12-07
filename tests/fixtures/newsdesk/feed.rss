@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
+<channel>
+<title>Example Defense</title>
+<link>https://example-defense.com/</link>
+<item>
+  <title>Army awards Anduril $250M OTA for counter-drone interceptors</title>
+  <link>https://example-defense.com/2026/12/03/army-anduril-ota/?utm_source=rss</link>
+  <pubDate>Thu, 03 Dec 2026 14:00:00 GMT</pubDate>
+  <dc:creator>Jane Reporter</dc:creator>
+  <description><![CDATA[<p>The Army's <b>program office</b> picked Anduril for a production deal.</p>]]></description>
+  <category>Army</category>
+</item>
+<item>
+  <title>Navy picks shipyard for new frigate repairs</title>
+  <link>https://example-defense.com/2026/12/05/navy-frigate/</link>
+  <pubDate>Sat, 05 Dec 2026 09:30:00 GMT</pubDate>
+  <description>Repairs move to a second yard.</description>
+</item>
+<item>
+  <title>Old story about last month</title>
+  <link>https://example-defense.com/2026/11/01/old/</link>
+  <pubDate>Sun, 01 Nov 2026 09:30:00 GMT</pubDate>
+  <description>Too old for the window.</description>
+</item>
+<item>
+  <title>Undated item</title>
+  <link>https://example-defense.com/undated/</link>
+  <description>No date at all.</description>
+</item>
+</channel>
+</rss>

@@ -1,0 +1,195 @@
+# Who the weekly defense news digest is for and how it scores stories.
+# The reader, boost, penalize and geography text goes to Claude verbatim at
+# triage, clustering and writing.
+
+reader: >
+  Senior associate at a pre-seed and seed national security venture fund in
+  Washington, briefing the partners. Reads defense news every day, so needs
+  no background. Needs to know where government money and policy are moving,
+  which technologies are proving out in combat, who is raising and from whom,
+  and which supply chain chokepoints are opening or closing.
+
+fund: >
+  Rosc invests at pre-seed, seed and pre-Series A in national security
+  companies, broadly defined: defense tech, dual-use deep tech, space, AI and
+  compute, autonomy and robotics, and the supply chains underneath them
+  (critical minerals, advanced materials, energetics, magnets, batteries,
+  microelectronics, shipbuilding and manufacturing). It invests behind
+  structural forces, with great power competition and the revolution in
+  military affairs at the center. US-first, with a global sourcing network.
+
+boost: >
+  Anything that changes how the government buys from startups. First-of-kind
+  awards to non-traditional vendors. Seed and Series A rounds and who led
+  them. New defense funds and LP commitments to defense. Budget lines and
+  reprogrammings that create new markets. Battlefield evidence on cost and
+  effectiveness. Export control and critical mineral moves by the US or
+  China. Official strategy documents. Statements from DIU, OSC, the service
+  acquisition executives, and HASC and SASC leaders. Analysis of a region or
+  country from the major think tanks' regional programs.
+
+penalize: >
+  Routine contract modifications to primes. Personnel moves below the senior
+  acquisition level. Ceremonies and changes of command. Pentagon culture-war
+  fights that don't touch budgets or buying. Stock-price chatter. Rewritten
+  press releases. Partisan horse-race coverage. Pure cybersecurity compliance
+  stories.
+
+geography: >
+  The US is the default and needs no justification. A foreign story makes the
+  cut only if it gives a US seed investor at least one of four things: a
+  battlefield lesson, a market US startups can sell into, a co-investor,
+  acquirer or competitor, or a supply chain chokepoint. China always clears
+  the bar when it touches capability, technology or supply chains. Weight
+  foreign coverage in this order: China, the Indo-Pacific, Europe and Russia,
+  the Middle East, the Arctic. Latin America and Africa come in only through
+  minerals or a major crisis. Boost stories from the three US hubs (Texas,
+  California and the capital region) when they involve startups, state money,
+  new facilities or local funds.
+
+names: >
+  The Pentagon has two names in circulation. Treat Department of Defense and
+  Department of War, DoD and DoW, defense.gov and war.gov, and the Secretary
+  of Defense and Secretary of War as the same thing. DIU also appears as the
+  War Department Innovation Unit.
+
+# Shared with the events digest (config/profile.yaml) so the two use the
+# same words. Triage gives each item one of these.
+categories:
+  - {id: venture,   name: "Startups, venture and deep tech"}
+  - {id: defense,   name: "Defense tech, acquisition and industrial base"}
+  - {id: ai,        name: "AI and compute"}
+  - {id: aibio,     name: "AI x bio and WMD risk"}
+  - {id: minerals,  name: "Critical minerals: mining, processing and refining"}
+  - {id: materials, name: "Advanced materials and materials science"}
+  - {id: supply,    name: "Supply chains and manufacturing for startups"}
+  - {id: robotics,  name: "Robotics, autonomy and drones"}
+  - {id: space,     name: "Space"}
+  - {id: china,     name: "China and tech competition"}
+  - {id: congress,  name: "Congress, budget and the NDAA"}
+  - {id: warfare,   name: "Future of warfare"}
+  - {id: other,     name: "Other national security and emerging tech"}
+
+# Digest sections, in order. Each story appears once, in the first section
+# that claims it.
+sections:
+  - {id: top,      name: "Top stories"}
+  - {id: congress, name: "Congress"}
+  - {id: money,    name: "Money"}
+  - {id: buyer,    name: "The buyer"}
+  - {id: warfare,  name: "Future of warfare"}
+  - {id: tech,     name: "Technology fronts"}
+  - {id: supply,   name: "Supply chains and the industrial base"}
+regions:
+  - {id: china,    name: "China",
+     keywords: "China|Chinese|Beijing|PLA\\b|Xi Jinping|CCP|PRC|Huawei|SMIC|DJI|MOFCOM|Taiwan Strait"}
+  - {id: indopac,  name: "Indo-Pacific",
+     keywords: "Taiwan|Japan|Korea|Pyongyang|Philippine|Australia|AUKUS|India|Singapore|Vietnam|Indonesia|Malaysia|Thailand|Pacific Island|Guam|Indo-Pacific|INDOPACOM|Quad\\b|South China Sea"}
+  - {id: europe,   name: "Europe and Russia",
+     keywords: "Europe|NATO|Ukrain|Russia|Kremlin|Putin|Brave1|Germany|German|France|French|Poland|Polish|Britain|British|\\bUK\\b|Baltic|Nordic|Rheinmetall|EDIP|SAFE loan|European Commission|Kyiv|Moscow"}
+  - {id: mideast,  name: "Middle East",
+     keywords: "Israel|Iran|Turkey|Türkiye|Turkish|Erdogan|Baykar|Aselsan|Saudi|UAE|Emirat|Qatar|Iraq|Syria|Yemen|Houthi|Red Sea|Gulf state|Gaza|Hezbollah|Lebanon|CENTCOM|EDGE Group"}
+  - {id: arctic,   name: "The Arctic",
+     keywords: "Arctic|Greenland|High North|NORAD|Alaska|icebreaker|Svalbard|Barents|Nordic|Canada|Canadian"}
+  - {id: hubs,     name: "US hubs",
+     keywords: "Texas|Austin|San Antonio|Dallas|Fort Worth|Houston|California|Los Angeles|El Segundo|Orange County|Irvine|Costa Mesa|San Diego|Bay Area|San Francisco|Virginia|Maryland|Hampton Roads|Arlington|Reston"}
+
+window:
+  default_days: 7     # used when data/news_state.json is missing
+  max_days: 14        # a missed week is caught up, but never more than two
+
+triage:
+  batch_size: 80
+  min_score: 6                 # stories need this to go forward
+  commentary_min_score: 4      # analysis and opinion kept for the Big ideas conversation pool
+  max_after_triage: 200
+
+cluster:
+  read_top_stories: 36         # stories whose best source gets read in full
+  max_conversations: 4         # Big ideas candidates passed to the writer
+
+limits:
+  max_article_fetches: 90      # full-text fetches per run, all stages
+  article_chars: 9000          # text kept per news article
+  report_chars: 18000          # text kept per report, Big ideas or Read in full pick
+  per_host_delay_seconds: 1.5  # gap between requests to one site
+  search_searches_per_source: 2  # web_search uses budgeted per source in a worker's agent
+  search_max_searches: 12      # cap on web_search uses per search agent
+  search_max_fetches: 4        # web_fetch uses per search agent
+  contracts_max_fetches: 6     # web_fetch uses when the agent reads war.gov contract pages
+  people_max_searches: 4
+  people_max_fetches: 8
+
+digest:
+  target_words: "1,500 to 2,200"
+  top_stories: "5 to 7"
+  big_ideas: "1 to 3"
+
+# Default models per stage. Override each with an environment variable:
+# NEWS_MODEL_TRIAGE, NEWS_MODEL_CLUSTER, NEWS_MODEL_SEARCH, NEWS_MODEL_WRITE,
+# NEWS_MODEL_CHECK, NEWS_MODEL_REWRITE.
+models:
+  triage: claude-haiku-5-5
+  cluster: claude-sonnet-5-5
+  search: claude-sonnet-5-5
+  write: claude-opus-5-5
+  check: claude-sonnet-5-5
+  rewrite: claude-sonnet-5-5
+
+# US dollars per million tokens, from platform.claude.com/docs/en/about-claude/pricing
+# (checked December 2026). Haiku 5.5 doubles to the long-prompt rate above
+# 100,000 input tokens; triage batches stay far below that.
+pricing:
+  claude-haiku-5-5:  {input: 0.10, output: 0.50, cache_read: 0.01, cache_write: 0.125}
+  claude-sonnet-5-5: {input: 2.00, output: 10.00, cache_read: 0.10, cache_write: 2.50}
+  claude-opus-5-5:   {input: 4.00, output: 20.00, cache_read: 0.20, cache_write: 5.00}
+  claude-sonnet-5:   {input: 2.00, output: 10.00, cache_read: 0.20, cache_write: 2.50}
+  claude-opus-5:     {input: 5.00, output: 25.00, cache_read: 0.50, cache_write: 6.25}
+  web_search_per_1000: 10.00
+
+# The style lint allows banned words inside these names, inside direct
+# quotes and inside capitalized proper nouns.
+style_allowlist:
+  - Transport Layer
+  - Tracking Layer
+  - Integrated Air and Missile Defense
+  - Integrated Battle Command System
+  - flag officer
+  - accelerator
+  - accelerators
+
+# Domains whose pages count as primary documents. The read step fetches one
+# of these next to the reporting whenever an article links to it.
+primary_domains:
+  - war.gov
+  - defense.gov
+  - .mil
+  - federalregister.gov
+  - congress.gov
+  - ndaa.ai
+  - gao.gov
+  - cbo.gov
+  - whitehouse.gov
+  - bis.gov
+  - bis.doc.gov
+  - treasury.gov
+  - sam.gov
+  - uscc.gov
+  - state.gov
+  - commerce.gov
+  - energy.gov
+  - usgs.gov
+  - exim.gov
+  - dfc.gov
+  - senate.gov
+  - house.gov
+  - nato.int
+  - europa.eu
+
+# Daily war.gov contract announcements: keep an award when it names one of
+# these companies, is an other transaction (OTA), or is over $100M and
+# matches a priority category.
+contracts:
+  min_priority_value: 100000000
+  priority: "unmanned|drone|counter-UAS|counter-unmanned|autonom|hypersonic|munition|missile|interceptor|space|satellite|launch|artificial intelligence|machine learning|shipbuild|submarine|rare earth|critical mineral|magnet|battery|batteries|microelectronic|semiconductor|energetic|solid rocket motor|directed energy|laser|electronic warfare|Golden Dome|Replicator"
+  nontraditional: "Anduril|Shield AI|Saronic|Epirus|Hadrian|Castelion|Chaos Industries|Skydio|Palantir|Scale AI|Applied Intuition|Hermeus|Firestorm|Neros|Picogrid|Vannevar|Rebellion Defense|Istari|Hidden Level|CX2|Mach Industries|Ursa Major|X-Bow|Divergent|Firehawk|Rune Technologies|Govini|Second Front|Defense Unicorns|True Anomaly|Apex Space|K2 Space|Impulse Space|Varda|Stoke Space|Albedo|Umbra|Capella|HawkEye 360|BlackSky|Firefly|Rocket Lab|Relativity|SpaceX|Overland AI|Forterra|Scout AI|Allen Control Systems|Red Cat|Teal Drones|AeroVironment|Kratos|Joby|Archer|Reliable Robotics|Merlin Labs|Ondas|Unusual Machines|Performance Drone Works|Auterion|Helsing|Quantum Systems|Tekever|Swarmbotics|Distributed Spectrum|Galvanick|Sail ?drone|Saildrone|HavocAI|Blue Water Autonomy|Shift5|EdgeRunner|Ask Sage|Legion|Nominal|Valar Atomics|Radiant|Oklo|Lithos|Niron|Vulcan Elements|USA Rare Earth|MP Materials|Phoenix Tailings|Noveon|ReElement"

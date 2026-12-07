@@ -1,0 +1,556 @@
+# Sources for the weekly defense news digest, grouped by worker. Each worker
+# runs in parallel with its own fetches and its own search agent.
+#
+# method: how a source is read first. On failure the collector falls back:
+#   rss -> page -> browser -> search, page -> browser -> search,
+#   browser -> search.
+#   rss      RSS or Atom feeds listed under `feeds`
+#   page     the listing page at `url`, read as HTML (no Claude call)
+#   browser  the same through headless Chromium
+#   search   a Claude search agent restricted to the source's `domains`
+#            (default: the host of `url`), one agent per worker
+#   api      a structured API (Congress.gov, SAM.gov, Federal Register)
+# paywalled: false (default), true, or partial (metered or some free pieces).
+#   Paywalled stories go forward on headline and dek only.
+# type: default item type (news, analysis, opinion, report, podcast,
+#   official, data). Feeds that mix types are re-typed from their URLs.
+# filter: a regex; only items whose title or summary match are kept. Used
+#   for general outlets that publish far beyond defense.
+# discovery_only: an aggregator. Its links are followed to the original
+#   outlet, which is what gets cited.
+# regions: region tags added to every item from the source.
+#
+# Sites that block automated access (Cloudflare, Akamai or Incapsula
+# challenges, checked 2026-12-07 from a cloud runner with plain HTTP and
+# headless Chromium) start on `search`. That includes the six the events
+# tracker found (AUSA, Heritage, FDD, CSBA, Axios, NDIA) plus the ones noted
+# below.
+
+# Never used, never cited.
+excluded_domains: [armyrecognition.com, defence-blog.com, idrw.org, eurasiantimes.com,
+  bulgarianmilitary.com, militarywatchmagazine.com, zerohedge.com,
+  x.com, twitter.com, linkedin.com]
+
+# Cited only for what a government is saying, never as evidence that
+# something is true.
+state_media_domains: [globaltimes.cn, cgtn.com, xinhuanet.com, news.cn, english.news.cn,
+  people.com.cn, peopledaily.com.cn, en.people.cn, 81.cn, chinamil.com.cn, rt.com,
+  sputniknews.com, sputnikglobe.com, tass.com, tass.ru, presstv.ir, tasnimnews.com,
+  farsnews.ir, english.mofcom.gov.cn, mofcom.gov.cn, npc.gov.cn]
+
+filters:
+  defense: &DEF "defen[cs]e|military|Pentagon|Department of War|war\\.gov|\\bDoD\\b|\\bDoW\\b|Army|Navy|Air Force|Space Force|Marine|national security|NDAA|drone|unmanned|autonom|missile|hypersonic|munition|weapon|shipbuild|submarine|satellite|space|NATO|Ukrain|Russia|China|Chinese|Taiwan|Iran|Israel|export control|sanction|critical mineral|rare earth|semiconductor|chip|DARPA|\\bDIU\\b|artificial intelligence|\\bAI\\b|Golden Dome|industrial base"
+  venture: &VC "defen[cs]e|military|dual-use|national security|drone|unmanned|autonom|robot|space|satellite|rocket|hypersonic|munition|Pentagon|Department of War|Anduril|Shield AI|Saronic|critical mineral|rare earth|semiconductor|chip|biggest funding rounds|biggest rounds|nuclear|fusion|quantum|manufactur|hard tech|deep tech|American Dynamism"
+  minerals: &MIN "rare earth|critical mineral|lithium|cobalt|nickel|graphite|gallium|germanium|antimony|tungsten|copper|uranium|magnet|stockpile|offtake|Pentagon|Department of War|defen[cs]e|China|export|\\bDPA\\b|tariff|processing|refin|smelt"
+  maritime: &SEA "shipbuild|shipyard|navy|naval|Coast Guard|icebreaker|Red Sea|Houthi|Strait|China|sanction|defen[cs]e|military|Arctic|submarine|MARAD|SHIPS Act|warship|frigate|destroyer|drone|unmanned|autonom"
+  congress: &HILL "defen[cs]e|Pentagon|Department of War|NDAA|appropriation|budget|shutdown|continuing resolution|military|Armed Services|reconciliation|supplemental|China|Ukrain|Israel|Iran|Taiwan|export|drone|nominat|Hegseth|Golden Dome"
+  chips: &CHIP "military|defen[cs]e|Pentagon|Department of War|drone|weapon|national security|China|export|chip|semiconductor|TSMC|Nvidia|Huawei|supply chain|\\bfab\\b|foundry|DARPA|CHIPS Act"
+  hubs: &HUB "defen[cs]e|military|Pentagon|Department of War|Army|Navy|Air Force|Space Force|aerospace|drone|unmanned|space|satellite|rocket|launch|Anduril|SpaceX|startup|venture|semiconductor|manufactur|national security|shipyard|Fort Hood|Fort Bliss|Camp Pendleton|Naval Base"
+  japan: &JP "defen[cs]e|SDF|Self-Defense|military|China|Taiwan|security|missile|North Korea|shipbuild|AUKUS|Mitsubishi Heavy|export|budget|Pentagon|U\\.S\\. forces|alliance|drone|Takaichi"
+  korea: &KR "defen[cs]e|military|North Korea|missile|shipbuild|Hanwha|Hyundai Rotem|KAI\\b|LIG|Pentagon|USFK|U\\.S\\. Forces|alliance|drone|nuclear|submarine|MASGA|arms export"
+  seasia: &SEAS "South China Sea|defen[cs]e|military|China|PLA|navy|coast guard|Scarborough|Second Thomas|missile|drone|\\bAFP\\b|Typhon|EDCA|alliance|Pentagon|security|shipbuild|semiconductor"
+  mideast: &ME "military|IRGC|missile|drone|nuclear|sanction|Israel|attack|strike|defen[cs]e|Houthi|Red Sea|Baykar|Aselsan|Roketsan|TUSAS|EDGE|SAMI|locali[sz]ation|F-35|F-16|Eurofighter|KAAN|arms|weapon|\\bPIF\\b|Mubadala|\\bADQ\\b|sovereign"
+  arctic: &ARC "military|Arctic|defen[cs]e|Army|Air Force|Coast Guard|icebreaker|mineral|mining|NORAD|Russia|China|Elmendorf|Eielson|Wainwright|Greenland"
+  europe: &EU "defen[cs]e|military|NATO|\\bSAFE\\b|EDIP|Ukrain|Russia|drone|rearm|European Defence Fund|security|arms|ammunition|Rheinmetall|space"
+  whitehouse: &WH "defen[cs]e|\\bwar\\b|military|drone|unmanned|mineral|rare earth|artificial intelligence|\\bAI\\b|shipbuild|maritime|space|semiconductor|export|China|national security|tariff|Section 232|critical|nuclear|Golden Dome|procurement|acquisition"
+  treasury: &TRE "CFIUS|outbound|investment security|sanction|OFAC|China|Russia|Iran|North Korea|export|critical mineral|defen[cs]e|semiconductor|military|drone"
+  energy: &DOE "critical material|critical mineral|rare earth|lithium|battery|batteries|Loan Programs|\\bLPO\\b|uranium|HALEU|nuclear fuel|graphite|magnet|supply chain|Defense Production Act|\\bDPA\\b"
+  audit: &GAO "defen[cs]e|\\bDOD\\b|\\bDoW\\b|military|weapon|acquisition|Army|Navy|Air Force|Space Force|Marine|missile|shipbuild|nuclear|F-35|munition|industrial base|critical mineral|export|space|satellite|Golden Dome|hypersonic|drone|unmanned|Coast Guard"
+
+workers:
+  # 1. US defense trade press
+  trade:
+    - {id: breakingdefense, name: Breaking Defense, method: rss, feeds: ["https://breakingdefense.com/feed/"]}
+    - {id: defensenews, name: Defense News, method: rss, feeds: ["https://www.defensenews.com/arc/outboundfeeds/rss/?outputType=xml"]}
+    - {id: defensescoop, name: DefenseScoop, method: rss, feeds: ["https://defensescoop.com/feed/"]}
+    - {id: defenseone, name: Defense One, method: rss, feeds: ["https://www.defenseone.com/rss/all/"],
+       note: "The all-content feed includes the Defense Business Brief"}
+    - {id: c4isrnet, name: C4ISRNET, method: rss, feeds: ["https://www.c4isrnet.com/arc/outboundfeeds/rss/?outputType=xml"]}
+    - {id: militarytimes, name: Military Times, method: rss, feeds: [
+        "https://www.militarytimes.com/arc/outboundfeeds/rss/?outputType=xml",
+        "https://www.armytimes.com/arc/outboundfeeds/rss/?outputType=xml",
+        "https://www.navytimes.com/arc/outboundfeeds/rss/?outputType=xml",
+        "https://www.airforcetimes.com/arc/outboundfeeds/rss/?outputType=xml",
+        "https://www.marinecorpstimes.com/arc/outboundfeeds/rss/?outputType=xml"]}
+    - {id: airspaceforces, name: Air & Space Forces Magazine, method: rss, feeds: ["https://www.airandspaceforces.com/feed/"]}
+    - {id: twz, name: The War Zone, method: rss, feeds: ["https://www.twz.com/feed"]}
+    - {id: taskpurpose, name: Task & Purpose, method: rss, feeds: ["https://taskandpurpose.com/feed/"]}
+    - {id: usni, name: USNI News, method: rss, feeds: ["https://news.usni.org/feed"]}
+    - {id: navalnews, name: Naval News, method: rss, feeds: ["https://www.navalnews.com/feed/"]}
+    - {id: defensepost, name: The Defense Post, method: rss, feeds: ["https://thedefensepost.com/feed/"]}
+    - {id: militarycom, name: Military.com, method: rss, feeds: ["https://www.military.com/feed/"]}
+    - {id: stripes, name: Stars and Stripes, method: page, url: "https://www.stripes.com/",
+       note: "No public feed; article URLs carry their dates"}
+    - {id: ndmag, name: National Defense Magazine, method: search, url: "https://www.nationaldefensemagazine.org/",
+       note: "NDIA blocks automated access"}
+    - {id: politico, name: Politico (defense and Morning Defense), method: rss,
+       feeds: ["https://rss.politico.com/defense.xml", "https://rss.politico.com/morningdefense.xml"],
+       note: "Morning Defense is still published (checked 2026-12-07)"}
+    - {id: axios_fod, name: Axios Future of Defense, method: search, url: "https://www.axios.com/newsletters/axios-future-of-defense",
+       hint: "the Axios Future of Defense newsletter and Axios defense coverage", note: "Axios blocks automated access"}
+    - {id: fnn, name: Federal News Network, method: rss, feeds: [
+        "https://federalnewsnetwork.com/category/defense-main/feed/",
+        "https://federalnewsnetwork.com/category/contractsawards/feed/"]}
+    - {id: wtech, name: Washington Technology, method: rss, feeds: ["https://washingtontechnology.com/rss/all/"],
+       note: "Includes the weekly venture rounds column"}
+    - {id: govconwire, name: GovConWire, method: search, url: "https://www.govconwire.com/",
+       note: "Blocks automated access (HTTP 403, also in headless Chromium)"}
+    - {id: nextgov, name: Nextgov/FCW, method: rss, feeds: ["https://www.nextgov.com/rss/all/"]}
+    - {id: fedscoop, name: FedScoop, method: rss, feeds: ["https://fedscoop.com/feed/"]}
+    - {id: milaero, name: Military & Aerospace Electronics, method: rss,
+       feeds: ["https://www.militaryaerospace.com/__rss/website-scheduled-content.xml?input=%7B%22sectionAlias%22%3A%22home%22%7D"]}
+    - {id: ius, name: Inside Unmanned Systems, method: page, url: "https://insideunmannedsystems.com/",
+       note: "Its feed returns HTTP 500"}
+    - {id: dsm, name: Defense Security Monitor (Forecast International), method: rss, feeds: ["https://dsm.forecastinternational.com/feed/"]}
+    - {id: defensedaily, name: Defense Daily, method: rss, feeds: ["https://www.defensedaily.com/feed/"], paywalled: true}
+    - {id: insidedefense, name: Inside Defense, method: rss, feeds: ["https://insidedefense.com/rss.xml"], paywalled: true}
+    - {id: aviationweek, name: Aviation Week, method: page, url: "https://aviationweek.com/defense-space", paywalled: true,
+       note: "Its RSS feed stopped updating in March 2026"}
+    - {id: janes, name: Janes, method: page, url: "https://www.janes.com/osint-insights/defence-news", paywalled: partial}
+    - {id: shephard, name: Shephard Media, method: rss, feeds: ["https://www.shephardmedia.com/news/feed/"], paywalled: partial}
+
+  # 2. Defense tech business and venture
+  venture:
+    - {id: tectonic, name: Tectonic, method: rss, feeds: ["https://www.tectonicdefense.com/feed/"],
+       note: "Arkaea's newsletter; the feed also carries the Tectonic podcast"}
+    - {id: payload, name: Payload, method: rss, feeds: ["https://payloadspace.com/feed/"]}
+    - {id: dta, name: Defense Tech and Acquisition, method: rss, type: analysis, feeds: ["https://defenseacquisition.substack.com/feed"]}
+    - {id: crunchbase, name: Crunchbase News, method: rss, filter: *VC,
+       feeds: ["https://news.crunchbase.com/sections/venture/feed/", "https://news.crunchbase.com/feed/"],
+       note: "The defense-tech tag feed stopped in June 2026; the venture and main feeds are filtered instead"}
+    - {id: pitchbook, name: PitchBook, method: search, url: "https://pitchbook.com/tag/defense-tech",
+       hint: "free PitchBook news articles and analyst note summaries on defense tech", note: "Blocks automated access"}
+    - {id: techcrunch, name: TechCrunch, method: rss, feeds: [
+        "https://techcrunch.com/tag/defense/feed/", "https://techcrunch.com/tag/defense-tech/feed/",
+        "https://techcrunch.com/tag/national-security/feed/", "https://techcrunch.com/category/space/feed/",
+        "https://techcrunch.com/category/hardware/feed/"]}
+    - {id: sifted, name: Sifted, method: rss, feeds: ["https://sifted.eu/feed/"], filter: *VC, paywalled: partial}
+    - {id: resilience, name: Resilience Media, method: rss, feeds: ["https://resiliencemedia.co/feed/"]}
+    - {id: defvalley, name: Defense Valley News, method: rss, feeds: ["https://buttondown.com/DefenseValley/rss"], regions: [europe]}
+    - {id: defbrief, name: The Defense Brief, method: rss, feeds: ["https://defensebrief.substack.com/feed"]}
+    - {id: arsenal, name: The Arsenal (The Counteroffensive), method: rss, feeds: ["https://www.counteroffensive.news/feed"], paywalled: true}
+    - {id: theinformation, name: The Information, method: rss, feeds: ["https://www.theinformation.com/feed"], filter: *VC, paywalled: true}
+    - {id: dtdaily, name: Defense Tech Daily, method: rss, feeds: ["https://buttondown.com/defensetech/rss"], discovery_only: true}
+    - {id: a16z_ad, name: a16z American Dynamism, method: page, url: "https://a16z.com/american-dynamism/", type: analysis,
+       note: "Its Substack stopped in October 2025"}
+    - {id: riskgaming, name: Lux Capital Riskgaming (Danny Crichton), method: rss, type: analysis, feeds: ["https://www.riskgaming.com/feed"]}
+    - {id: 8vc, name: 8VC, method: page, url: "https://www.8vc.com/resources", type: analysis}
+    - {id: gc_resilience, name: General Catalyst (Global Resilience), method: page, url: "https://www.generalcatalyst.com/stories", type: analysis}
+    - {id: bessemer, name: Bessemer Venture Partners, method: browser, url: "https://www.bvp.com/atlas", type: analysis,
+       note: "Includes the annual Defense Tech Roadmap"}
+    - {id: shield, name: Shield Capital, method: page, url: "https://www.shieldcap.com/"}
+    - {id: iqt, name: In-Q-Tel, method: page, url: "https://www.iqt.org/"}
+    - {id: nif, name: NATO Innovation Fund, method: rss, feeds: ["https://www.nif.fund/news/feed/"], regions: [europe]}
+
+  # 3. Government primary sources (US executive branch)
+  official:
+    - {id: war_releases, name: Department of War releases, method: rss, type: official,
+       feeds: ["https://www.war.gov/DesktopModules/ArticleCS/RSS.ashx?ContentType=9&Site=945&max=20"]}
+    - {id: war_speeches, name: Department of War speeches and transcripts, method: rss, type: official,
+       feeds: ["https://www.war.gov/DesktopModules/ArticleCS/RSS.ashx?ContentType=2&Site=945&max=20"]}
+    - {id: war_contracts, name: war.gov contracts, method: rss, type: official, handler: contracts,
+       feeds: ["https://www.war.gov/DesktopModules/ArticleCS/RSS.ashx?ContentType=400&Site=945&max=10"],
+       note: "The feed lists each day's announcement; war.gov blocks the pages themselves, so the search agent reads them"}
+    - {id: diu, name: DIU, method: search, type: official, url: "https://www.diu.mil/latest",
+       hint: "DIU news, awards, solicitations and director's memos",
+       note: "The news list renders in JavaScript; plain HTTP and Chromium see only the memos"}
+    - {id: diu_sol, name: DIU open solicitations, method: page, type: official, url: "https://www.diu.mil/work-with-us/open-solicitations"}
+    - {id: darpa, name: DARPA, method: rss, type: official, feeds: ["https://www.darpa.mil/rss.xml"]}
+    - {id: osc, name: Office of Strategic Capital, method: search, type: official, url: "https://www.cto.mil/osc/",
+       hint: "Office of Strategic Capital loans, notices of funding availability and announcements",
+       note: "The OSC page has no dated list of announcements"}
+    - {id: cdao, name: CDAO, method: search, type: official, url: "https://www.ai.mil/", note: "ai.mil blocks automated access"}
+    - {id: cto, name: OUSD(R&E), method: page, type: official, url: "https://www.cto.mil/news/",
+       note: "cto.mil's feed stopped in September 2026"}
+    - {id: ibp, name: Industrial Base Policy (DPA Title III, IBAS), method: search, type: official, url: "https://www.businessdefense.gov/",
+       note: "businessdefense.gov does not answer automated requests"}
+    - {id: asaalt, name: ASA(ALT), method: browser, type: official, url: "https://www.army.mil/asaalt"}
+    - {id: aal, name: Army Applications Lab, method: page, type: official, url: "https://aal.army/"}
+    - {id: xtech, name: Army xTech, method: page, type: official, url: "https://www.xtech.army.mil/"}
+    - {id: asnrda, name: ASN(RDA), method: page, type: official, url: "https://www.secnav.navy.mil/rda/Pages/default.aspx"}
+    - {id: navalx, name: NavalX, method: search, type: official, url: "https://www.navalx.navy.mil/", note: "Does not answer automated requests"}
+    - {id: onr, name: Office of Naval Research, method: page, type: official, url: "https://www.onr.navy.mil/media-center/news-releases"}
+    - {id: afwerx, name: AFWERX, method: search, type: official, url: "https://afwerx.com/news/",
+       note: "Its feed stopped in 2023 and the news page renders in JavaScript"}
+    - {id: spacewerx, name: SpaceWERX, method: page, type: official, url: "https://spacewerx.us/news/"}
+    - {id: ssc, name: Space Systems Command, method: search, type: official, url: "https://www.ssc.spaceforce.mil/", note: "Akamai blocks automated access"}
+    - {id: sda, name: Space Development Agency, method: page, type: official, url: "https://www.sda.mil/news/"}
+    - {id: socom, name: SOCOM and SOFWERX, method: search, type: official, url: "https://www.socom.mil/", domains: [socom.mil, sofwerx.org],
+       note: "socom.mil blocks automated access"}
+    - {id: sofwerx, name: SOFWERX, method: page, type: official, url: "https://sofwerx.org/"}
+    - {id: mda, name: Missile Defense Agency (Golden Dome), method: browser, type: official, url: "https://www.mda.mil/news/news_releases.html"}
+    - {id: dla_sm, name: DLA Strategic Materials, method: search, type: official, url: "https://www.dla.mil/Strategic-Materials/",
+       hint: "National Defense Stockpile acquisitions, sales and critical materials announcements", note: "dla.mil blocks automated access"}
+    - {id: sbir, name: SBIR.gov, method: rss, type: official, feeds: ["https://www.sbir.gov/rss.xml"]}
+    - {id: dodsbir, name: DoD SBIR/STTR, method: page, type: official, url: "https://www.dodsbirsttr.mil/submissions/learning-support/news"}
+    - {id: sam, name: SAM.gov solicitations, method: api, type: official, api: sam,
+       note: "DIU, DARPA, AFWERX and service lab solicitations closing next week; needs SAM_API_KEY"}
+    - {id: fedreg, name: Federal Register, method: api, type: official, api: federal_register}
+    - {id: bis, name: Commerce BIS, method: page, type: official, url: "https://www.bis.gov/news-updates"}
+    - {id: treasury, name: Treasury (CFIUS, outbound investment, OFAC), method: rss, type: official, filter: *TRE,
+       feeds: ["https://home.treasury.gov/news/press-releases/index.xml"]}
+    - {id: ofac, name: OFAC recent actions, method: page, type: official, url: "https://ofac.treasury.gov/recent-actions",
+       note: "OFAC's feed stopped in February 2025"}
+    - {id: whitehouse, name: White House presidential actions, method: rss, type: official, filter: *WH,
+       feeds: ["https://www.whitehouse.gov/presidential-actions/feed/"]}
+    - {id: doe, name: DOE (critical materials, Loan Programs Office), method: rss, type: official, filter: *DOE,
+       feeds: ["https://www.energy.gov/newsroom/rss"]}
+    - {id: usgs, name: USGS minerals, method: rss, type: official, filter: "mineral|rare earth|critical|commodity|lithium|cobalt|gallium|germanium",
+       feeds: ["https://www.usgs.gov/feed/"]}
+    - {id: exim, name: EXIM, method: page, type: official, url: "https://www.exim.gov/news"}
+    - {id: dfc, name: DFC, method: rss, type: official, feeds: ["https://www.dfc.gov/rss.xml"]}
+
+  # Congress, as its own worker
+  congress:
+    - {id: congressgov, name: Congress.gov, method: api, type: official, api: congress,
+       note: "Bills with action this week, CRS reports and committee hearings; needs CONGRESS_API_KEY"}
+    - {id: ndaa_ai, name: ndaa.ai, method: rss, type: data, feeds: ["https://ndaa.ai/updates/rss.xml"],
+       note: "Daily FY2027 NDAA updates; section text at ndaa.ai/fy2027/section-<n>, House-Senate diff at ndaa.ai/fy2027/diff"}
+    - {id: hasc, name: HASC, method: rss, type: official, feeds: ["https://armedservices.house.gov/news/rss.aspx"]}
+    - {id: sasc, name: SASC, method: search, type: official, url: "https://www.armed-services.senate.gov/press-releases",
+       hint: "SASC press releases and statements by the chair and ranking member",
+       note: "The press release page has listed nothing newer than June 2026 (checked 2026-12-07)"}
+    - {id: hac, name: House Appropriations, method: page, type: official, url: "https://appropriations.house.gov/news/press-releases",
+       note: "Its RSS feed stopped in September 2026"}
+    - {id: sac, name: Senate Appropriations, method: rss, type: official, feeds: ["https://www.appropriations.senate.gov/rss/feeds/?type=all"]}
+    - {id: house_floor, name: House floor (Majority Leader), method: rss, type: official, feeds: ["https://www.majorityleader.gov/news/rss.aspx"]}
+    - {id: senate_floor, name: Senate floor (Senate Democrats), method: rss, type: official, feeds: ["https://www.democrats.senate.gov/feed/"]}
+    - {id: omb_sap, name: OMB Statements of Administration Policy, method: page, type: official,
+       url: "https://www.whitehouse.gov/omb/statements-of-administration-policy/"}
+    - {id: comptroller, name: DoW Comptroller (budget and reprogramming), method: search, type: official,
+       url: "https://comptroller.war.gov/", note: "Akamai blocks automated access"}
+    - {id: uscc, name: US-China Economic and Security Review Commission, method: page, type: official, url: "https://www.uscc.gov/", regions: [china]}
+    - {id: gao, name: GAO, method: rss, type: report, filter: *GAO, feeds: ["https://www.gao.gov/rss/reports.xml"]}
+    - {id: gao_bid, name: GAO bid protest decisions, method: search, type: official, url: "https://www.gao.gov/legal/bid-protests",
+       hint: "GAO bid protest decisions on defense contracts", note: "The decisions search blocks automated access"}
+    - {id: cbo, name: CBO, method: rss, type: report, filter: *GAO, feeds: ["https://www.cbo.gov/publications/all/rss.xml"]}
+    - {id: dodig, name: DoW Inspector General, method: search, type: report, url: "https://www.dodig.mil/", note: "Akamai blocks automated access"}
+    - {id: rollcall, name: Roll Call, method: rss, filter: *HILL, feeds: ["https://rollcall.com/feed/"]}
+    - {id: thehill, name: The Hill, method: rss, feeds: ["https://thehill.com/policy/defense/feed/"]}
+    - {id: punchbowl, name: Punchbowl News, method: rss, filter: *HILL, feeds: ["https://punchbowl.news/feed/"], paywalled: true}
+    - {id: cq, name: CQ, method: search, url: "https://www.cq.com/", domains: [rollcall.com, cq.com], paywalled: true,
+       hint: "CQ defense and appropriations coverage"}
+
+  # 4. Think tanks and research
+  research:
+    - {id: csis, name: CSIS, method: page, type: analysis, url: "https://www.csis.org/analysis",
+       note: "csis.org/rss.xml stopped in 2016"}
+    - {id: cnas, name: CNAS, method: page, type: analysis, url: "https://www.cnas.org/reports"}
+    - {id: rand, name: RAND, method: rss, type: report, feeds: ["https://www.rand.org/pubs/new.xml"]}
+    - {id: hudson, name: Hudson Institute, method: rss, type: analysis, feeds: ["https://www.hudson.org/rss.xml"]}
+    - {id: aei, name: AEI, method: rss, type: analysis, filter: *DEF, feeds: ["https://www.aei.org/feed/"],
+       note: "Mackenzie Eaglen, Bill Greenwalt, Elaine McCusker and Todd Harrison publish here"}
+    - {id: heritage, name: Heritage Foundation, method: search, type: analysis, url: "https://www.heritage.org/defense"}
+    - {id: brookings, name: Brookings, method: browser, type: analysis, url: "https://www.brookings.edu/research-commentary/"}
+    - {id: atlantic, name: Atlantic Council, method: rss, type: analysis, feeds: ["https://www.atlanticcouncil.org/feed/"]}
+    - {id: carnegie, name: Carnegie Endowment, method: browser, type: analysis, url: "https://carnegieendowment.org/research",
+       note: "Includes Michael Kofman and Dara Massicot"}
+    - {id: cset, name: CSET (Georgetown), method: rss, type: analysis, feeds: ["https://cset.georgetown.edu/feed/"],
+       note: "Also carries the policy.ai newsletter"}
+    - {id: scsp, name: SCSP, method: rss, type: analysis, feeds: ["https://www.scsp.ai/feed/"]}
+    - {id: mitchell, name: Mitchell Institute, method: rss, type: analysis, feeds: ["https://mitchellaerospacepower.org/feed/"]}
+    - {id: reagan, name: Reagan Institute, method: page, type: analysis, url: "https://www.reaganfoundation.org/reagan-institute/"}
+    - {id: fdd, name: FDD, method: search, type: analysis, url: "https://www.fdd.org/"}
+    - {id: csba, name: CSBA, method: search, type: analysis, url: "https://csbaonline.org/"}
+    - {id: isw, name: Institute for the Study of War, method: search, type: analysis, url: "https://www.understandingwar.org/",
+       weekly_rollup: true,
+       hint: "only ISW's latest weekly roll-up or backgrounder on the Russia-Ukraine war and on Iran, never the individual daily updates",
+       note: "Cloudflare blocks automated access"}
+    - {id: stimson, name: Stimson Center, method: rss, type: analysis, feeds: ["https://www.stimson.org/feed/"]}
+    - {id: cepa, name: CEPA, method: rss, type: analysis, feeds: ["https://cepa.org/feed/"]}
+    - {id: gmf, name: German Marshall Fund, method: rss, type: analysis, feeds: ["https://www.gmfus.org/rss.xml"]}
+    - {id: cfr, name: Council on Foreign Relations, method: page, type: analysis, url: "https://www.cfr.org/",
+       note: "robots.txt disallows the feed; the home page lists the week's pieces"}
+    - {id: hoover, name: Hoover Institution, method: search, type: analysis, url: "https://www.hoover.org/research",
+       note: "Its feeds carry no dates and its research page has no dated list"}
+    - {id: belfer, name: Belfer Center (Harvard), method: page, type: analysis, url: "https://www.belfercenter.org/research-analysis"}
+    - {id: wilson, name: Wilson Center, method: page, type: analysis, url: "https://www.wilsoncenter.org/insight-analysis"}
+    - {id: silverado, name: Silverado Policy Accelerator, method: rss, type: analysis, feeds: ["https://silverado.org/rss.xml"]}
+    - {id: ifp, name: Institute for Progress, method: rss, type: analysis, feeds: ["https://ifp.org/feed/"]}
+    - {id: fai, name: Foundation for American Innovation, method: rss, type: analysis, feeds: ["https://www.thefai.org/feed.xml"]}
+    - {id: itif, name: ITIF, method: rss, type: analysis, filter: *DEF, feeds: ["https://itif.org/feed/rss.xml"]}
+    - {id: krach, name: Krach Institute for Tech Diplomacy, method: page, type: analysis, url: "https://www.krachinstitute.org/"}
+    - {id: nsceb, name: National Security Commission on Emerging Biotechnology, method: page, type: report, url: "https://www.biotech.senate.gov/"}
+    - {id: sipri, name: SIPRI, method: rss, type: report, feeds: ["https://www.sipri.org/rss/combined.xml"]}
+    - {id: kiel, name: Kiel Institute (Ukraine Support Tracker), method: page, type: data, url: "https://www.kielinstitut.de/", regions: [europe]}
+    - {id: iiss, name: IISS, method: search, type: analysis, url: "https://www.iiss.org/online-analysis/", note: "Cloudflare blocks automated access"}
+    - {id: rusi, name: RUSI, method: rss, type: analysis, feeds: ["https://www.rusi.org/rss/latest-commentary.xml"]}
+    - {id: chatham, name: Chatham House, method: page, type: analysis, url: "https://www.chathamhouse.org/research"}
+    # Regional programs. The regional workers also run a think-tank search
+    # for their region across the big institutions' domains.
+    - {id: chinapower, name: CSIS China Power, method: rss, type: analysis, regions: [china], feeds: ["https://chinapower.csis.org/feed/"]}
+    - {id: amti, name: CSIS Asia Maritime Transparency Initiative, method: rss, type: analysis, regions: [indopac], feeds: ["https://amti.csis.org/feed/"]}
+    - {id: rhodium, name: Rhodium Group, method: rss, type: analysis, regions: [china], feeds: ["https://rhg.com/research/feed/"]}
+    - {id: merics, name: MERICS, method: rss, type: analysis, regions: [china], feeds: ["https://merics.org/en/rss"]}
+    - {id: asiasociety_cca, name: Asia Society Center for China Analysis, method: page, type: analysis, regions: [china],
+       url: "https://asiasociety.org/policy-institute/center-china-analysis"}
+    - {id: 38north, name: 38 North (Stimson), method: search, type: analysis, regions: [indopac], url: "https://www.38north.org/",
+       note: "Cloudflare blocks automated access"}
+    - {id: gti, name: Global Taiwan Institute, method: rss, type: analysis, regions: [indopac], feeds: ["https://globaltaiwan.org/feed/"]}
+    - {id: nbr, name: NBR, method: search, type: analysis, regions: [indopac], url: "https://www.nbr.org/", note: "Blocks automated access"}
+    - {id: pacforum, name: Pacific Forum, method: rss, type: analysis, regions: [indopac], feeds: ["https://pacforum.org/publications/feed"]}
+    - {id: aspi, name: ASPI The Strategist, method: rss, type: analysis, regions: [indopac], feeds: ["https://www.aspistrategist.org.au/feed/"]}
+    - {id: lowy, name: Lowy Institute, method: rss, type: analysis, regions: [indopac], feeds: ["https://www.lowyinstitute.org/the-interpreter/feed/"]}
+    - {id: ussc, name: United States Studies Centre, method: page, type: analysis, regions: [indopac], url: "https://www.ussc.edu.au/analysis"}
+    - {id: orf, name: Observer Research Foundation, method: page, type: analysis, regions: [indopac], url: "https://www.orfonline.org/research"}
+    - {id: rsis, name: RSIS, method: search, type: analysis, regions: [indopac], url: "https://www.rsis.edu.sg/", note: "Blocks automated access"}
+    - {id: iseas, name: ISEAS Fulcrum, method: rss, type: analysis, regions: [indopac], feeds: ["https://fulcrum.sg/feed/"]}
+    - {id: ecfr, name: ECFR, method: rss, type: analysis, regions: [europe], feeds: ["https://ecfr.eu/feed/"]}
+    - {id: bruegel, name: Bruegel, method: page, type: analysis, regions: [europe], url: "https://www.bruegel.org/publications",
+       note: "Its feed stopped updating in August 2026"}
+    - {id: winep, name: Washington Institute for Near East Policy, method: search, type: analysis, regions: [mideast],
+       url: "https://www.washingtoninstitute.org/", note: "Cloudflare blocks automated access"}
+    - {id: mei, name: Middle East Institute, method: page, type: analysis, regions: [mideast], url: "https://www.mei.edu/publications"}
+    - {id: carnegie_mec, name: Carnegie Middle East Center, method: page, type: analysis, regions: [mideast], url: "https://carnegieendowment.org/middle-east"}
+    - {id: inss, name: INSS (Israel), method: rss, type: analysis, regions: [mideast], feeds: ["https://www.inss.org.il/publication/feed/"]}
+    - {id: criticalthreats, name: AEI Critical Threats, method: page, type: analysis, regions: [mideast], url: "https://www.criticalthreats.org/analysis"}
+    - {id: wilson_polar, name: Wilson Center Polar Institute, method: page, type: analysis, regions: [arctic],
+       url: "https://www.wilsoncenter.org/program/polar-institute"}
+    - {id: arcticinstitute, name: The Arctic Institute, method: search, type: analysis, regions: [arctic],
+       url: "https://www.thearcticinstitute.org/", note: "Cloudflare blocks automated access"}
+    - {id: tedstevens, name: Ted Stevens Center for Arctic Security Studies, method: rss, type: analysis, regions: [arctic],
+       feeds: ["https://tedstevensarcticcenter.org/feed/"]}
+
+  # 5. Journals, essays and independent analysts
+  perspectives:
+    - {id: wotr, name: War on the Rocks, method: rss, type: analysis, feeds: ["https://warontherocks.com/feed/"],
+       note: "The feed carries the podcasts too, including Kofman's battlefield updates"}
+    - {id: foreignaffairs, name: Foreign Affairs, method: rss, type: analysis, feeds: ["https://www.foreignaffairs.com/rss.xml"], paywalled: partial}
+    - {id: foreignpolicy, name: Foreign Policy, method: rss, type: analysis, feeds: ["https://foreignpolicy.com/feed/"], paywalled: partial}
+    - {id: lawfare, name: Lawfare, method: rss, type: analysis, feeds: ["https://www.lawfaremedia.org/feeds/articles"]}
+    - {id: justsecurity, name: Just Security, method: rss, type: analysis, feeds: ["https://www.justsecurity.org/feed/"]}
+    - {id: mwi, name: Modern War Institute, method: rss, type: analysis, feeds: ["https://mwi.westpoint.edu/feed/"]}
+    - {id: tnsr, name: Texas National Security Review, method: page, type: analysis, url: "https://tnsr.org/", note: "Its feed returns HTTP 500"}
+    - {id: proceedings, name: Proceedings (USNI), method: search, type: analysis, url: "https://www.usni.org/magazines/proceedings",
+       note: "usni.org blocks automated access (USNI News is fine)"}
+    - {id: milreview, name: Military Review, method: search, type: analysis, url: "https://www.armyupress.army.mil/Journals/Military-Review/",
+       note: "Akamai blocks automated access"}
+    - {id: parameters, name: Parameters, method: rss, type: analysis, feeds: ["https://press.armywarcollege.edu/parameters/recent.rss"]}
+    - {id: jfq, name: Joint Force Quarterly, method: search, type: analysis, url: "https://ndupress.ndu.edu/JFQ/", note: "Akamai blocks automated access"}
+    - {id: iwi, name: Irregular Warfare Initiative, method: rss, type: analysis, feeds: ["https://irregularwarfare.org/rss"]}
+    - {id: swj, name: Small Wars Journal, method: rss, type: analysis, feeds: ["https://smallwarsjournal.com/feed/"]}
+    - {id: natinterest, name: The National Interest, method: rss, type: analysis, feeds: ["https://nationalinterest.org/feed"]}
+    - {id: economist, name: The Economist, method: rss, type: analysis, filter: *DEF, paywalled: true, feeds: [
+        "https://www.economist.com/international/rss.xml", "https://www.economist.com/united-states/rss.xml",
+        "https://www.economist.com/china/rss.xml", "https://www.economist.com/europe/rss.xml",
+        "https://www.economist.com/asia/rss.xml", "https://www.economist.com/middle-east-and-africa/rss.xml",
+        "https://www.economist.com/science-and-technology/rss.xml", "https://www.economist.com/business/rss.xml"]}
+    - {id: rcd, name: RealClearDefense, method: rss, feeds: ["https://www.realcleardefense.com/index.xml"], discovery_only: true}
+    - {id: futuradoctrina, name: Futura Doctrina (Mick Ryan), method: rss, type: analysis, feeds: ["https://mickryan.substack.com/feed"]}
+    - {id: obrien, name: Phillips's Newsletter (Phillips O'Brien), method: rss, type: analysis, feeds: ["https://phillipspobrien.substack.com/feed"]}
+    - {id: acqtalk, name: Acquisition Talk (Eric Lofgren), method: page, type: analysis, url: "https://acquisitiontalk.com/",
+       note: "Its feeds stopped in 2023; the page and the search agent look for new posts and podcast episodes"}
+    - {id: steveblank, name: Steve Blank, method: rss, type: analysis, feeds: ["https://steveblank.com/feed/"]}
+    - {id: noahpinion, name: Noahpinion, method: rss, type: opinion, filter: *DEF, feeds: ["https://www.noahpinion.blog/feed"]}
+    - {id: notboring, name: Not Boring, method: rss, type: opinion, filter: *DEF, feeds: ["https://www.notboring.co/feed"]}
+    - {id: piratewires, name: Pirate Wires, method: rss, type: opinion, filter: *DEF, feeds: ["https://piratewires.substack.com/feed"],
+       note: "piratewires.com rate-limits automated requests; its Substack feed works"}
+    - {id: defaero, name: Defense & Aerospace Report (Vago Muradian), method: rss, type: podcast, feeds: ["https://defaeroreport.com/feed/"]}
+    - {id: geodecanted, name: Geopolitics Decanted (Silverado), method: search, type: podcast, url: "https://www.podcasts.silverado.org/",
+       note: "The podcast site does not answer automated requests"}
+
+  # 6. Space
+  space:
+    - {id: spacenews, name: SpaceNews, method: rss, feeds: ["https://spacenews.com/feed/"],
+       note: "The military and business section feeds no longer resolve; the main feed covers both"}
+    - {id: ars_space, name: Ars Technica (space), method: rss, feeds: ["https://arstechnica.com/space/feed/"]}
+    - {id: spacepolicyonline, name: SpacePolicyOnline, method: rss, feeds: ["https://spacepolicyonline.com/feed/"]}
+    - {id: viasat, name: Via Satellite, method: rss, feeds: ["https://www.satellitetoday.com/feed/"]}
+    - {id: satnews, name: SatNews, method: rss, feeds: ["https://news.satnews.com/feed/"]}
+
+  # 7. AI, compute and cyber
+  ai:
+    - {id: importai, name: Import AI (Jack Clark), method: rss, type: analysis, feeds: ["https://importai.substack.com/feed"]}
+    - {id: transformer, name: Transformer (Shakeel Hashim), method: rss, type: analysis, feeds: ["https://www.transformernews.ai/feed"]}
+    - {id: semianalysis, name: SemiAnalysis, method: rss, type: analysis, feeds: ["https://newsletter.semianalysis.com/feed"], paywalled: partial,
+       note: "semianalysis.com/feed stopped in 2025; the newsletter feed is current"}
+    - {id: mittr, name: MIT Technology Review, method: rss, filter: *CHIP, feeds: ["https://www.technologyreview.com/feed/"]}
+    - {id: eetimes, name: EE Times, method: rss, filter: *CHIP, feeds: ["https://www.eetimes.com/feed/"]}
+    - {id: therecord, name: The Record (Recorded Future News), method: rss, feeds: ["https://therecord.media/feed/"]}
+    - {id: cyberscoop, name: CyberScoop, method: rss, feeds: ["https://cyberscoop.com/feed/"]}
+    - {id: riskybiz, name: Risky Business newsletter, method: rss, feeds: ["https://news.risky.biz/feed"]}
+
+  # 8. Supply chains, minerals and the industrial base
+  supply:
+    - {id: miningcom, name: Mining.com, method: rss, filter: *MIN, feeds: ["https://www.mining.com/feed/"]}
+    - {id: miningweekly, name: Mining Weekly, method: page, filter: *MIN, url: "https://www.miningweekly.com/"}
+    - {id: reuters_metals, name: Reuters (metals and commodities), method: search, url: "https://www.reuters.com/markets/commodities/",
+       hint: "critical minerals, rare earths, lithium, cobalt, gallium, germanium, antimony, tungsten, magnets, offtakes, price floors, stockpiles"}
+    - {id: benchmark, name: Benchmark Mineral Intelligence, method: rss, feeds: ["https://source.benchmarkminerals.com/feed.xml"], paywalled: partial}
+    - {id: fastmarkets, name: Fastmarkets, method: rss, filter: *MIN, feeds: ["https://www.fastmarkets.com/insights/feed/"], paywalled: true}
+    - {id: argus, name: Argus Media (metals), method: page, filter: *MIN, url: "https://www.argusmedia.com/en/news-and-insights", paywalled: true}
+    - {id: cmcurrents, name: Critical Minerals Currents (Energy Central), method: rss, filter: "critical mineral|rare earth",
+       feeds: ["https://www.energycentral.com/rss/feed"]}
+    - {id: newnorth, name: New North Ventures (Critical Minerals in Focus), method: page, url: "https://www.newnorthventures.com/",
+       note: "Its Substack stopped in 2020; the page and the search agent look for the weekly"}
+    - {id: scdive, name: Supply Chain Dive, method: rss, feeds: ["https://www.supplychaindive.com/feeds/news/"]}
+    - {id: scmr, name: Supply Chain Management Review, method: rss, filter: *CHIP, feeds: ["https://feeds.feedburner.com/scmr/latest"]}
+    - {id: mfgdive, name: Manufacturing Dive, method: rss, feeds: ["https://www.manufacturingdive.com/feeds/news/"]}
+    - {id: industryweek, name: IndustryWeek, method: rss, filter: *HUB,
+       feeds: ["https://www.industryweek.com/__rss/website-scheduled-content.xml?input=%7B%22sectionAlias%22%3A%22home%22%7D"]}
+    - {id: gcaptain, name: gCaptain, method: rss, filter: *SEA, feeds: ["https://gcaptain.com/feed/"]}
+    - {id: maritimeexec, name: The Maritime Executive, method: rss, filter: *SEA, feeds: ["https://maritime-executive.com/articles.rss"]}
+    - {id: splash, name: Splash247, method: rss, filter: *SEA, feeds: ["https://splash247.com/feed/"]}
+    - {id: lloyds, name: Lloyd's List, method: search, url: "https://www.lloydslist.com/", paywalled: true, note: "Blocks automated access"}
+    - {id: lawfirms, name: Law firm trade alerts (Covington, Akin, Wiley, Steptoe), method: search, type: analysis,
+       url: "https://www.cov.com/", domains: [cov.com, insidetrade.com, akingump.com, wiley.law, steptoe.com],
+       hint: "client alerts on export controls, the Entity List, CFIUS, outbound investment rules and sanctions"}
+
+  # 9. China
+  china:
+    - {id: scmp, name: South China Morning Post, method: rss, regions: [china], paywalled: partial,
+       feeds: ["https://www.scmp.com/rss/328476/feed", "https://www.scmp.com/rss/36/feed"]}
+    - {id: caixin, name: Caixin Global, method: search, regions: [china], url: "https://www.caixinglobal.com/", paywalled: true,
+       note: "Blocks automated access"}
+    - {id: chinatalk, name: ChinaTalk (Jordan Schneider), method: rss, type: analysis, regions: [china], feeds: ["https://www.chinatalk.media/feed"],
+       note: "Newsletter and podcast"}
+    - {id: sinocism, name: Sinocism (Bill Bishop), method: rss, type: analysis, regions: [china], feeds: ["https://sinocism.com/feed"], paywalled: true}
+    - {id: casi, name: China Aerospace Studies Institute, method: search, type: report, regions: [china],
+       url: "https://www.airuniversity.af.edu/CASI/", note: "Akamai blocks automated access"}
+    - {id: cmsi, name: China Maritime Studies Institute, method: rss, type: report, regions: [china],
+       filter: "China|PLA|Chinese|maritime", feeds: ["https://digital-commons.usnwc.edu/recent.rss"]}
+    - {id: chinabrief, name: Jamestown China Brief, method: rss, type: analysis, regions: [china], filter: "China|PLA|Chinese|Beijing|Taiwan",
+       feeds: ["https://jamestown.org/feed/"]}
+    - {id: mofcom, name: PRC Ministry of Commerce, method: search, type: official, regions: [china], official_prc: true,
+       url: "http://english.mofcom.gov.cn/", hint: "export control announcements and unreliable entity list decisions",
+       note: "Cited only for what Beijing announced. Its pages render in JavaScript with no dated list"}
+    - {id: npc, name: National People's Congress, method: page, type: official, regions: [china], official_prc: true,
+       url: "http://www.npc.gov.cn/englishnpc/", note: "Matters each March, when the defense budget comes out"}
+    - {id: china_tanks, name: Think-tank China programs, method: search, type: analysis, regions: [china], region_sweep: china,
+       domains: [csis.org, cfr.org, brookings.edu, carnegieendowment.org, cnas.org, hudson.org, aei.org, rand.org, atlanticcouncil.org, rhg.com, merics.org, asiasociety.org],
+       hint: "analysis this week on the PLA, Chinese defense and dual-use technology, export controls and Beijing's industrial policy"}
+
+  # 10. Indo-Pacific
+  indopac:
+    - {id: diplomat, name: The Diplomat, method: rss, regions: [indopac], filter: *SEAS, feeds: ["https://thediplomat.com/feed/"]}
+    - {id: nikkei, name: Nikkei Asia, method: search, regions: [indopac], url: "https://asia.nikkei.com/", paywalled: true,
+       note: "Its feed carries no dates"}
+    - {id: indopacom, name: INDOPACOM, method: search, type: official, regions: [indopac], url: "https://www.pacom.mil/",
+       note: "Akamai blocks automated access"}
+    - {id: focustaiwan, name: Focus Taiwan (CNA), method: page, regions: [indopac], url: "https://focustaiwan.tw/politics"}
+    - {id: tsm, name: Taiwan Security Monitor (George Mason), method: search, type: analysis, regions: [indopac],
+       url: "https://taiwansecuritymonitor.org/", note: "Does not answer automated requests"}
+    - {id: japantimes, name: The Japan Times, method: rss, regions: [indopac], filter: *JP, feeds: ["https://www.japantimes.co.jp/feed/"]}
+    - {id: yonhap, name: Yonhap, method: rss, regions: [indopac], filter: *KR,
+       feeds: ["https://en.yna.co.kr/RSS/nk.xml", "https://en.yna.co.kr/RSS/national.xml"]}
+    - {id: nknews, name: NK News, method: rss, regions: [indopac], feeds: ["https://www.nknews.org/feed/"], paywalled: partial}
+    - {id: straitstimes, name: The Straits Times, method: rss, regions: [indopac], filter: *SEAS,
+       feeds: ["https://www.straitstimes.com/news/asia/rss.xml", "https://www.straitstimes.com/news/singapore/rss.xml"]}
+    - {id: inquirer, name: Philippine Daily Inquirer, method: rss, regions: [indopac], filter: *SEAS, feeds: ["https://globalnation.inquirer.net/feed"]}
+    - {id: adm, name: Australian Defence Magazine, method: page, regions: [indopac], url: "https://www.australiandefence.com.au/news"}
+    - {id: theprint, name: ThePrint (defence), method: rss, regions: [indopac], feeds: ["https://theprint.in/category/defence/feed/"]}
+    - {id: livefist, name: Livefist Defence, method: rss, regions: [indopac], feeds: ["https://www.livefistdefence.com/feed/"]}
+    - {id: indopac_tanks, name: Think-tank Indo-Pacific programs, method: search, type: analysis, regions: [indopac], region_sweep: indopac,
+       domains: [csis.org, cnas.org, hudson.org, stimson.org, 38north.org, globaltaiwan.org, nbr.org, pacforum.org, aspistrategist.org.au, lowyinstitute.org, ussc.edu.au, orfonline.org, rsis.edu.sg, fulcrum.sg],
+       hint: "analysis this week on Taiwan, Japan, Korea, the Philippines, Australia and AUKUS, India and Southeast Asia: defense budgets, co-production, shipbuilding, basing and startup ecosystems"}
+
+  # 11. Europe and Russia
+  europe:
+    - {id: politico_eu, name: Politico Europe, method: rss, regions: [europe], feeds: ["https://www.politico.eu/section/defense/feed/"]}
+    - {id: euractiv, name: Euractiv, method: rss, regions: [europe], filter: *EU, feeds: ["https://www.euractiv.com/feed/"],
+       note: "The defence section feed is blocked; the main feed is filtered"}
+    - {id: hartpunkt, name: Hartpunkt, method: rss, regions: [europe], feeds: ["https://www.hartpunkt.de/feed/"], note: "German-language"}
+    - {id: ukdj, name: UK Defence Journal, method: rss, regions: [europe], feeds: ["https://ukdefencejournal.org.uk/feed/"]}
+    - {id: ft, name: Financial Times (defence industry), method: search, regions: [europe], url: "https://www.ft.com/defence-industry", paywalled: true,
+       note: "Blocks automated access"}
+    - {id: kyivindependent, name: Kyiv Independent, method: rss, regions: [europe], feeds: ["https://kyivindependent.com/news-archive/rss/"]}
+    - {id: defexpress, name: Defense Express, method: page, regions: [europe], url: "https://en.defence-ua.com/news/"}
+    - {id: brave1, name: Brave1, method: search, type: official, regions: [europe], url: "https://brave1.gov.ua/en/", note: "Blocks automated access"}
+    - {id: thebell, name: The Bell, method: rss, regions: [europe], feeds: ["https://en.thebell.io/feed/"], note: "Still publishing (checked 2026-12-07)"}
+    - {id: nato, name: NATO, method: browser, type: official, regions: [europe], url: "https://www.nato.int/cps/en/natohq/news.htm"}
+    - {id: diana, name: NATO DIANA and the NATO Innovation Fund, method: search, type: official, regions: [europe],
+       url: "https://www.diana.nato.int/", domains: [diana.nato.int, nif.fund]}
+    - {id: defis, name: European Commission DG DEFIS (EDF, EDIP, SAFE), method: search, type: official, regions: [europe],
+       url: "https://defence-industry-space.ec.europa.eu/", domains: [defence-industry-space.ec.europa.eu, ec.europa.eu]}
+    - {id: europe_tanks, name: Think-tank Europe and Russia programs, method: search, type: analysis, regions: [europe], region_sweep: europe,
+       domains: [cepa.org, atlanticcouncil.org, csis.org, carnegieendowment.org, cfr.org, ecfr.eu, bruegel.org, iiss.org, rusi.org, chathamhouse.org, understandingwar.org, kielinstitut.de],
+       hint: "analysis this week on European rearmament money (SAFE, EDIP, national budgets), Ukraine's defense industry and Russia's war economy"}
+
+  # 12. Middle East
+  mideast:
+    - {id: almonitor, name: Al-Monitor, method: rss, regions: [mideast], feeds: ["https://www.al-monitor.com/feed/"]}
+    - {id: centcom, name: CENTCOM, method: search, type: official, regions: [mideast], url: "https://www.centcom.mil/", note: "Akamai blocks automated access"}
+    - {id: toi, name: Times of Israel, method: search, regions: [mideast], url: "https://www.timesofisrael.com/", note: "Blocks automated access"}
+    - {id: ctech, name: CTech by Calcalist, method: page, regions: [mideast], url: "https://www.calcalistech.com/ctechnews/category/5211"}
+    - {id: mafat, name: Mafat for Startups Defense Tech News, method: search, regions: [mideast], url: "https://www.mafatforstartups.mod.gov.il/",
+       note: "Does not answer automated requests"}
+    - {id: amwaj, name: Amwaj.media, method: rss, regions: [mideast], feeds: ["https://amwaj.media/feed/"]}
+    - {id: iranwire, name: IranWire, method: rss, regions: [mideast], filter: *ME, feeds: ["https://iranwire.com/en/feed/"]}
+    - {id: hurriyet, name: Hürriyet Daily News, method: rss, regions: [mideast], filter: *ME, feeds: ["https://www.hurriyetdailynews.com/rss.aspx"]}
+    - {id: thenational, name: The National (UAE), method: rss, regions: [mideast], filter: *ME,
+       feeds: ["https://www.thenationalnews.com/arc/outboundfeeds/rss/?outputType=xml"]}
+    - {id: arabnews, name: Arab News, method: search, regions: [mideast], url: "https://www.arabnews.com/", note: "Blocks automated access"}
+    - {id: mideast_tanks, name: Think-tank Middle East programs, method: search, type: analysis, regions: [mideast], region_sweep: mideast,
+       domains: [washingtoninstitute.org, mei.edu, atlanticcouncil.org, cfr.org, brookings.edu, carnegieendowment.org, fdd.org, inss.org.il, criticalthreats.org],
+       hint: "analysis this week on Israel, Iran, Turkey (Türkiye, Erdogan, Baykar, Aselsan), Saudi Arabia, the UAE and Qatar, the Red Sea, Gulf localization and Gulf sovereign wealth in defense"}
+
+  # 13. The Arctic
+  arctic:
+    - {id: hnn, name: High North News, method: page, regions: [arctic], url: "https://www.highnorthnews.com/en"}
+    - {id: barents, name: The Barents Observer, method: page, regions: [arctic], url: "https://www.thebarentsobserver.com/"}
+    - {id: ottawacitizen, name: Ottawa Citizen (defence), method: page, regions: [arctic], url: "https://ottawacitizen.com/category/news/national/defence-watch"}
+    - {id: adn, name: Anchorage Daily News, method: rss, regions: [arctic], filter: *ARC, feeds: ["https://www.adn.com/arc/outboundfeeds/rss/?outputType=xml"]}
+    - {id: northcom, name: NORTHCOM and NORAD, method: search, type: official, regions: [arctic], url: "https://www.northcom.mil/",
+       domains: [northcom.mil, norad.mil], note: "Akamai blocks automated access"}
+    - {id: arctic_tanks, name: Think-tank Arctic programs, method: search, type: analysis, regions: [arctic], region_sweep: arctic,
+       domains: [wilsoncenter.org, thearcticinstitute.org, belfercenter.org, tedstevensarcticcenter.org, csis.org, cepa.org],
+       hint: "analysis this week on Greenland, NORAD modernization, Alaska, Russian and Chinese activity in the High North, icebreakers and Arctic minerals"}
+
+  # 14. US hubs
+  hubs:
+    - {id: texastribune, name: The Texas Tribune, method: rss, regions: [hubs], filter: *HUB, feeds: ["https://www.texastribune.org/feed/"]}
+    - {id: abj, name: Austin Business Journal, method: search, regions: [hubs], url: "https://www.bizjournals.com/austin/", paywalled: true,
+       domains: [bizjournals.com], hint: "Austin, San Antonio, Dallas and Houston defense, space and startup news"}
+    - {id: txspace, name: Texas Space Commission, method: search, type: official, regions: [hubs], url: "https://gov.texas.gov/",
+       hint: "Texas Space Commission grants and announcements"}
+    - {id: latimes, name: Los Angeles Times, method: rss, regions: [hubs], filter: *HUB,
+       feeds: ["https://www.latimes.com/business.rss", "https://www.latimes.com/california.rss"]}
+    - {id: sdut, name: The San Diego Union-Tribune, method: search, regions: [hubs], url: "https://www.sandiegouniontribune.com/business/",
+       note: "Blocks automated access"}
+    - {id: wbj, name: Washington Business Journal and DC Inno, method: search, regions: [hubs], url: "https://www.bizjournals.com/washington/",
+       paywalled: partial, note: "Blocks automated access"}
+    - {id: vabusiness, name: Virginia Business, method: page, regions: [hubs], filter: *HUB, url: "https://virginiabusiness.com/",
+       note: "robots.txt disallows the feed"}
+    - {id: vipc, name: VIPC (Virginia), method: search, type: official, regions: [hubs], url: "https://www.vipc.org/", note: "Does not answer automated requests"}
+    - {id: tedco, name: TEDCO (Maryland), method: search, type: official, regions: [hubs], url: "https://www.tedcomd.com/", note: "Blocks automated access"}
+
+  # 15. General and business press
+  majors:
+    - {id: reuters, name: Reuters, method: search, url: "https://www.reuters.com/business/aerospace-defense/",
+       hint: "aerospace and defense, defense deals, critical minerals"}
+    - {id: ap, name: Associated Press, method: search, url: "https://apnews.com/hub/military-and-defense"}
+    - {id: bloomberg, name: Bloomberg and Bloomberg Government, method: search, url: "https://www.bloomberg.com/", paywalled: true,
+       domains: [bloomberg.com, news.bgov.com]}
+    - {id: wsj, name: The Wall Street Journal, method: search, url: "https://www.wsj.com/", paywalled: true}
+    - {id: nyt, name: The New York Times, method: search, url: "https://www.nytimes.com/", paywalled: true}
+    - {id: wapo, name: The Washington Post, method: search, url: "https://www.washingtonpost.com/national-security/", paywalled: true}
+    - {id: semafor, name: Semafor (security), method: search, url: "https://www.semafor.com/vertical/security"}
+    - {id: cnbc, name: CNBC, method: search, url: "https://www.cnbc.com/aerospace-defense/", hint: "defense deals, IPOs and defense tech stocks"}
+
+  # 16. Sweep: anything the named sources missed
+  general_search:
+    - id: sweep
+      name: General search agent
+      method: search
+      sweep: true
+      queries:
+        - defense tech seed round
+        - pre-seed defense startup raises
+        - Department of War other transaction award startup
+        - DIU solicitation
+        - Golden Dome contract
+        - Drone Dominance
+        - Office of Strategic Capital loan
+        - critical minerals offtake Pentagon
+        - rare earth export controls China
+        - PLA exercise Taiwan
+        - Taiwan special defense budget
+        - Japan defense industry startup
+        - Korea shipbuilding US Navy
+        - AUKUS Pillar II
+        - Turkey defense exports
+        - Gulf sovereign fund defense
+        - Greenland security
+        - Arctic icebreaker
+        - NATO Innovation Fund investment
+        - Brave1 grant

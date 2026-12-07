@@ -1,0 +1,78 @@
+# Recurring events and publications. Each run previews the ones coming up
+# next week and looks for takeaways from the ones that happened last week.
+#
+# `dates` holds confirmed start/end dates by year. When a year has no
+# confirmed dates, the run uses `months` (the usual timing) and asks the
+# sweep agent to confirm. Add the new year's dates as they are announced.
+# `cadence`: annual (default), even_years or odd_years.
+# Dates checked 2026-12-07; ones marked (unconfirmed) came from third-party listings.
+
+events:
+  - {name: Reagan National Defense Forum, months: [12], region: us,
+     dates: {2026: [2026-12-04, 2026-12-05]}, url: "https://www.reaganfoundation.org/reagan-institute/programs/reagan-national-defense-forum/"}
+  - {name: Munich Security Conference, months: [2], region: europe,
+     dates: {2026: [2026-02-13, 2026-02-15], 2027: [2027-02-12, 2027-02-14]}, url: "https://securityconference.org/"}
+  - {name: "President's budget request", kind: publication, months: [2, 3], region: us,
+     note: "Normally the first Monday in February; often late"}
+  - {name: AFA Warfare Symposium, months: [2, 3], region: us,
+     dates: {2026: [2026-02-23, 2026-02-25], 2027: [2027-03-01, 2027-03-03]}, url: "https://www.afa.org/afa-warfare-symposium/"}
+  - {name: Space Symposium, months: [4], region: us,
+     dates: {2026: [2026-04-13, 2026-04-16], 2027: [2027-04-12, 2027-04-15]}, url: "https://www.spacesymposium.org/"}
+  - {name: Sea-Air-Space, months: [4], region: us,
+     dates: {2026: [2026-04-19, 2026-04-22], 2027: [2027-04-04, 2027-04-07]}, url: "https://seaairspace.org/"}
+  - {name: SOF Week, months: [5], region: us,
+     dates: {2026: [2026-05-18, 2026-05-21], 2027: [2027-05-03, 2027-05-06]}, url: "https://sofweek.org/"}
+  - {name: Hill & Valley Forum, months: [3, 4, 5], region: us,
+     dates: {2026: [2026-03-24, 2026-03-24]}, url: "https://www.thehillandvalleyforum.com/"}
+  - {name: Shangri-La Dialogue, months: [5, 6], region: indopac,
+     dates: {2026: [2026-05-29, 2026-05-31]}, url: "https://www.iiss.org/events/shangri-la-dialogue/"}
+  - {name: NATO summit, months: [6, 7], region: europe,
+     dates: {2026: [2026-07-07, 2026-07-08]},
+     note: "No 2027 summit is planned; the next is in Albania, date not set"}
+  - {name: Eurosatory, months: [6], cadence: even_years, region: europe,
+     dates: {2026: [2026-06-15, 2026-06-19], 2028: [2028-06-19, 2028-06-23]}, note: "2028 dates unconfirmed"}
+  - {name: Paris Air Show, months: [6], cadence: odd_years, region: europe,
+     dates: {2027: [2027-06-14, 2027-06-20]}, url: "https://www.siae.fr/en/"}
+  - {name: Farnborough International Airshow, months: [7], cadence: even_years, region: europe,
+     dates: {2026: [2026-07-20, 2026-07-24], 2028: [2028-07-17, 2028-07-21]}, note: "2028 dates unconfirmed"}
+  - {name: Aspen Security Forum, months: [7], region: us,
+     dates: {2026: [2026-07-14, 2026-07-17], 2027: [2027-07-18, 2027-07-20]}, note: "2027 edition is in Napa, California"}
+  - {name: "AFA Air, Space & Cyber Conference", months: [9], region: us,
+     dates: {2026: [2026-09-14, 2026-09-16], 2027: [2027-09-20, 2027-09-22]}, url: "https://www.afa.org/airspacecyber/"}
+  - {name: DSEI, months: [9], cadence: odd_years, region: europe,
+     dates: {2027: [2027-09-07, 2027-09-10]}, url: "https://www.dsei.co.uk/"}
+  - {name: AUSA Annual Meeting, months: [10], region: us,
+     dates: {2026: [2026-10-12, 2026-10-14], 2027: [2027-10-11, 2027-10-13]}, url: "https://www.ausa.org/"}
+  - {name: Halifax International Security Forum, months: [11], region: arctic,
+     dates: {2026: [2026-11-20, 2026-11-22]}, url: "https://halifaxtheforum.org/"}
+  - {name: "US-China Economic and Security Review Commission annual report", kind: publication, months: [11], region: china,
+     dates: {2026: [2026-11-18, 2026-11-18]}, url: "https://www.uscc.gov/annual-report"}
+  - {name: IISS Manama Dialogue, months: [10, 11, 12], region: mideast,
+     dates: {2026: [2026-10-30, 2026-11-01]}}
+  - {name: "Pentagon China Military Power Report", kind: publication, months: [11, 12], region: china,
+     note: "2025 edition came out 2025-12-23; no 2026 edition as of 2026-12-07"}
+  # Regional fixtures
+  - {name: "China's National People's Congress and defense budget", months: [3], region: china,
+     dates: {2026: [2026-03-05, 2026-03-12]}, note: "Opens about March 5; the defense budget comes out on day one"}
+  - {name: Raisina Dialogue, months: [1, 2, 3], region: indopac,
+     dates: {2026: [2026-03-05, 2026-03-07], 2027: [2027-03-18, 2027-03-20]}}
+  - {name: Han Kuang exercise, months: [4, 7, 8], region: indopac,
+     dates: {2026: [2026-08-05, 2026-08-14]}, note: "Tabletop phase in spring, live-fire phase in summer"}
+  - {name: Xiangshan Forum, months: [9, 10], region: china,
+     dates: {2026: [2026-09-15, 2026-09-17]}}
+  - {name: Zhuhai Airshow, months: [11, 12], cadence: even_years, region: china,
+     dates: {2026: [2026-12-07, 2026-12-13]}, note: "2026 edition moved from November"}
+  - {name: Arctic Frontiers, months: [2], region: arctic,
+     dates: {2026: [2026-02-02, 2026-02-05], 2027: [2027-02-01, 2027-02-04]}}
+  - {name: Arctic Encounter Symposium, months: [4], region: arctic,
+     dates: {2026: [2026-04-15, 2026-04-17], 2027: [2027-04-14, 2027-04-16]}}
+  - {name: Arctic Circle Assembly, months: [10], region: arctic,
+     dates: {2026: [2026-10-08, 2026-10-10], 2027: [2027-10-13, 2027-10-15]}, note: "2027 dates unconfirmed"}
+  - {name: IDEX, months: [1, 2], cadence: odd_years, region: mideast,
+     dates: {2027: [2027-01-25, 2027-01-29]}}
+  - {name: World Defense Show, months: [1, 2], cadence: even_years, region: mideast,
+     dates: {2026: [2026-02-08, 2026-02-12], 2028: [2028-01-16, 2028-01-20]}, note: "2028 dates unconfirmed"}
+  - {name: SAHA Expo, months: [5, 10], cadence: even_years, region: mideast,
+     dates: {2026: [2026-05-05, 2026-05-09]}}
+  - {name: IDEF, months: [5, 7], cadence: odd_years, region: mideast,
+     dates: {2027: [2027-05-03, 2027-05-09]}}
