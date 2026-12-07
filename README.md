@@ -74,3 +74,67 @@ To trigger a real send from GitHub: Actions > Weekly DC events digest > Run work
 - `config/sources.yaml`: sources, worker groups, the committee filter and the
   SAM.gov phrases.
 - `TRACKER_MODEL` env var: the Claude model (default `claude-sonnet-5-5`).
+
+# Monthly services and domains digest
+
+On the first weekday of each month at about 7:20am ET this emails "Defense
+month: [month]", a seven-minute note on where each military service and each
+warfighting domain stood at the end of the month before. It runs alongside the
+weekly digests: shorter, organized by service and domain, and weighted toward
+what think tanks and analysts argued.
+
+## What it contains
+
+1. The month in one paragraph.
+2. The big argument: the one debate that drew the most serious commentary, its
+   camps and what it means for money.
+3. The services: Army, Navy and Marine Corps, Air Force, Space Force, and the
+   Pentagon and Congress. Each gets a one-sentence bottom line, one to three
+   items and a "The debate" line naming an analyst and their argument.
+4. The domains: air and missile defense, maritime, space, cyber and electronic
+   warfare, drones, AI and autonomy, munitions, and supply chain and industrial
+   base. A story about what one service decided goes under that service. A
+   domain takes what cuts across services or belongs to industry, allies or
+   adversaries. Empty sections are left out.
+5. Reports worth reading (up to three), with reading times.
+6. Next month: dated decisions and deadlines only.
+7. Footer: source health, failures, and Claude tokens and cost by stage.
+
+Target length is 1,200 to 1,600 words. Sections, scope notes and limits are in
+`config/monthly_profile.yaml`. Style rules are in `config/monthly_style.md`,
+which the write step reads and the lint parses for its banned words.
+
+## How a run works
+
+| Stage | What happens | Model |
+|---|---|---|
+| Collect | 18 RSS feeds paged back through the month (Breaking Defense by service, DefenseScoop, USNI News, Naval News, SpaceNews, War on the Rocks, AEI, Atlantic Council, Mitchell, CIMSEC, MWI), plus 14 search agents, one per section, one for think tanks without feeds and one for next month's calendar | Sonnet for search |
+| Triage | Each item gets a section and a 0 to 10 score; the best 14 per section go forward | Haiku |
+| Read | Full text of the top 40 free articles | none |
+| Write | One call writes the digest as JSON | Opus |
+| Check | Every number, name and date checked against the cited source | Sonnet |
+| Lint | Em dashes, semicolons and banned words, then one rewrite pass | Sonnet |
+
+Feeds from Defense News, Army Times, Air & Space Forces Magazine and The War
+Zone show only their latest 10 items, so the search agents cover those. A run
+should cost about $5 to $8. `data/monthly_state.json` records the month sent,
+so a rerun doesn't send twice. If a run fails it emails a two-line note naming
+the stage. If the Anthropic or Gmail secrets are missing it stops before
+spending anything.
+
+## Running by hand
+
+```
+python -m monthly.main --fetch-only --month 2026-11     # check every feed; no Claude calls
+python -m monthly.main --dry-run --month 2026-11        # write out/monthly_digest.html
+python -m monthly.main --only s_army,bd_land --dry-run  # some sources only
+python -m monthly.main --from-json d.json --month 2026-11 --dry-run   # lint and render a prepared digest
+```
+
+From GitHub: Actions > Monthly services and domains digest > Run workflow,
+with an optional month and a force switch.
+
+Secrets: `ANTHROPIC_API_KEY`, `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`, and
+optionally `MONTHLY_DIGEST_TO` (comma-separated; defaults to `DIGEST_TO`, then
+`GMAIL_ADDRESS`). Model per stage can be changed with `MONTHLY_TRIAGE_MODEL`,
+`MONTHLY_SEARCH_MODEL`, `MONTHLY_WRITE_MODEL` and `MONTHLY_CHECK_MODEL`.

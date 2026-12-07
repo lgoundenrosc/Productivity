@@ -1,0 +1,152 @@
+# Sources for the monthly services and domains digest.
+#
+# feeds: RSS feeds that page back a full month with ?paged=N (WordPress).
+# Feeds that only show their latest 10 items (Defense News, Army Times,
+# Air & Space Forces Magazine, The War Zone) can't reach back a month, so
+# the search agents cover those outlets instead.
+# `sections` is a hint for triage. `kind: analysis` marks think tank and
+# journal feeds, whose pieces are candidates for the debate lines.
+
+feeds:
+  - {id: bd_land,     name: "Breaking Defense: Land",     url: "https://breakingdefense.com/category/land/feed/",     sections: [army]}
+  - {id: bd_sea,      name: "Breaking Defense: Sea",      url: "https://breakingdefense.com/category/sea/feed/",      sections: [navy, maritime]}
+  - {id: bd_air,      name: "Breaking Defense: Air",      url: "https://breakingdefense.com/category/air/feed/",      sections: [air_force, air_missile_defense]}
+  - {id: bd_space,    name: "Breaking Defense: Space",    url: "https://breakingdefense.com/category/space/feed/",    sections: [space_force, space]}
+  - {id: bd_networks, name: "Breaking Defense: Networks and digital warfare", url: "https://breakingdefense.com/category/networks-and-digital-warfare/feed/", sections: [cyber_ew, autonomy]}
+  - {id: bd_pentagon, name: "Breaking Defense: Pentagon", url: "https://breakingdefense.com/category/pentagon/feed/", sections: [pentagon]}
+  - {id: bd_congress, name: "Breaking Defense: Congress", url: "https://breakingdefense.com/category/congress/feed/", sections: [pentagon]}
+  - {id: bd_opinion,  name: "Breaking Defense: Opinion",  url: "https://breakingdefense.com/category/opinion/feed/",  kind: analysis}
+  - {id: defensescoop, name: DefenseScoop,                url: "https://defensescoop.com/feed/"}
+  - {id: usni,        name: USNI News,                    url: "https://news.usni.org/feed",                          sections: [navy, maritime]}
+  - {id: navalnews,   name: Naval News,                   url: "https://www.navalnews.com/feed/",                     sections: [navy, maritime], max_pages: 20}
+  - {id: spacenews,   name: SpaceNews,                    url: "https://spacenews.com/feed/",                         sections: [space_force, space]}
+  - {id: wotr,        name: War on the Rocks,             url: "https://warontherocks.com/feed/",                     kind: analysis}
+  - {id: aei,         name: AEI,                          url: "https://www.aei.org/feed/",                           kind: analysis}
+  - {id: atlantic,    name: Atlantic Council,             url: "https://www.atlanticcouncil.org/feed/",               kind: analysis}
+  - {id: mitchell,    name: Mitchell Institute,           url: "https://mitchellaerospacepower.org/feed/",            kind: analysis, sections: [air_force, space_force]}
+  - {id: cimsec,      name: CIMSEC,                       url: "https://cimsec.org/feed/",                            kind: analysis, sections: [navy, maritime]}
+  - {id: mwi,         name: Modern War Institute,         url: "https://mwi.westpoint.edu/feed/",                     kind: analysis, sections: [army]}
+
+# One search agent per section, plus one for think tanks that publish no
+# feed and one for next month's calendar. Each agent gets the window and its
+# focus, searches with Claude's web_search and web_fetch tools, and writes up
+# what it confirmed. Queries should name both the Department of Defense and
+# the Department of War (war.gov).
+search:
+  - id: s_army
+    sections: [army]
+    focus: >
+      The US Army: program decisions, Army Transformation Initiative, contracts
+      and OTAs to non-traditional vendors, drones and counter-drone, budget,
+      leadership statements. Check Army Times, Defense News land, army.mil and
+      war.gov contract announcements.
+  - id: s_navy
+    sections: [navy]
+    focus: >
+      The US Navy and Marine Corps: shipbuilding plan and program decisions,
+      unmanned vessels, contracts, protests, budget, force design, leadership
+      statements. Check Defense News naval, Marine Corps Times, navy.mil and
+      marines.mil.
+  - id: s_air_force
+    sections: [air_force]
+    focus: >
+      The US Air Force: CCA, F-47, B-21, E-7, tankers, force design, AFWERX,
+      budget, contracts, leadership statements. Check Air & Space Forces
+      Magazine (its Daily Report archive), Defense News air and af.mil.
+  - id: s_space_force
+    sections: [space_force]
+    focus: >
+      The US Space Force: programs, commercial space buys, SDA tranches, launch,
+      budget, SpaceWERX, leadership statements. Check Air & Space Forces
+      Magazine, SpaceNews, spaceforce.mil and ssc.spaceforce.mil.
+  - id: s_pentagon
+    sections: [pentagon]
+    focus: >
+      The Pentagon and Congress: appropriations and continuing resolutions,
+      the NDAA (ndaa.ai has section text), reconciliation and supplementals,
+      acquisition reform, DIU and OSC, the Secretary and Deputy Secretary of
+      War, and who will lead the defense committees.
+  - id: s_air_missile_defense
+    sections: [air_missile_defense]
+    focus: >
+      Golden Dome, the Missile Defense Agency, space-based interceptors,
+      hypersonic defense and interceptor production.
+  - id: s_maritime
+    sections: [maritime]
+    focus: >
+      Shipyards and the maritime industrial base, allied shipbuilding in the
+      US, unmanned vessels, the Coast Guard, maritime operations and the
+      Chinese navy. Check gCaptain, Maritime Executive and USNI News.
+  - id: s_space
+    sections: [space]
+    focus: >
+      National security space beyond the Space Force: NRO, launch capacity,
+      commercial space companies and their financing, Chinese and Russian
+      counterspace activity. Check SpaceNews, Payload and Ars Technica.
+  - id: s_cyber_ew
+    sections: [cyber_ew]
+    focus: >
+      Cyber Command, Pentagon cyber and electronic warfare programs and policy,
+      state-backed intrusions into defense or critical infrastructure, EW
+      lessons from Ukraine. Check The Record, CyberScoop and DefenseScoop.
+  - id: s_autonomy
+    sections: [autonomy]
+    focus: >
+      Drone Dominance, Replicator, counter-drone and JIATF-401, DIU autonomy
+      programs, Pentagon AI policy and contracts with AI labs, battlefield
+      evidence on drones.
+  - id: s_munitions
+    sections: [munitions]
+    focus: >
+      Munitions production rates and multiyear buys, solid rocket motors,
+      energetics, low-cost cruise missiles and new munitions companies,
+      stockpiles.
+  - id: s_supply_chain
+    sections: [supply_chain]
+    focus: >
+      Critical minerals and rare earths (Pentagon equity stakes, offtakes,
+      price floors, stockpiles, China's export controls), magnets,
+      microelectronics, batteries, DPA Title III and OSC loans, export controls
+      and tariffs touching defense. Check Reuters, Mining.com and
+      businessdefense.gov.
+  - id: s_think_tanks
+    sections: []
+    kind: analysis
+    focus: >
+      Reports and commentary on the US military services and warfighting
+      domains from think tanks without a usable feed: CSIS, CNAS, Heritage,
+      CSBA, RAND, Hudson, Brookings, Carnegie, CFR, the Reagan Institute, plus
+      GAO, CBO and CRS. Read each piece and give its argument. Also name the
+      debate that drew the most serious commentary this month and who took
+      which side.
+  - id: s_calendar
+    sections: []
+    kind: calendar
+    focus: >
+      Decisions and deadlines in the month after the window: continuing
+      resolution expiry, appropriations and NDAA votes, budget releases,
+      solicitations closing, rules taking effect, major defense forums and
+      reports due. Give each date and its source.
+
+# Never cite these. State media (Global Times, CGTN, Xinhua, People's Daily,
+# PLA Daily, RT, Sputnik, TASS, Press TV, Tasnim, Fars) may be cited only for
+# what a government says, never as evidence that something happened.
+excluded_domains:
+  - armyrecognition.com
+  - defence-blog.com
+  - idrw.org
+  - eurasiantimes.com
+  - bulgarianmilitary.com
+  - militarywatchmagazine.com
+  - zerohedge.com
+
+paywalled_domains:
+  - insidedefense.com
+  - defensedaily.com
+  - aviationweek.com
+  - politico.com/pro
+  - bloomberg.com
+  - wsj.com
+  - ft.com
+  - economist.com
+  - theinformation.com

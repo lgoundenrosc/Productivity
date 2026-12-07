@@ -1,0 +1,107 @@
+# The monthly services and domains digest. The reader, fund and boost or
+# penalize text go to Claude verbatim at triage and at the write step.
+reader: >
+  Senior associate at Rosc, a pre-seed and seed national security venture
+  fund in Washington, briefing the partners once a month. Reads defense news
+  every day and gets the weekly digest, so needs no background and no recap of
+  each week. Wants the state of each military service and each warfighting
+  domain at the end of the month: what each service decided, bought and said it
+  wants, which way the money moved, what serious analysts argued, and what it
+  means for startups selling into each.
+
+fund: >
+  Rosc invests at pre-seed, seed and pre-Series A in national security
+  companies: defense tech, dual-use deep tech, space, AI and compute, autonomy
+  and robotics, and the supply chains underneath them (critical minerals,
+  advanced materials, energetics, magnets, batteries, microelectronics,
+  shipbuilding and manufacturing). US-first.
+
+boost: >
+  Program decisions (new starts, cancellations, restructures) and budget moves
+  that open or close a market. Awards to non-traditional and venture-backed
+  vendors, and protests or rulings that change how those awards work.
+  Statements by service secretaries, chiefs and acquisition executives on what
+  they want to buy. Force design changes. Battlefield evidence on what works
+  and what it costs. Think tank, GAO, CBO and CRS work that changes the argument
+  about a service or a domain.
+
+penalize: >
+  Routine contract modifications to primes. Personnel moves below the service
+  chief and acquisition executive level. Ceremonies, changes of command and
+  culture-war fights that don't touch budgets or buying. Stock chatter.
+  Rewritten press releases. Single incidents with no program consequence.
+  Anything from the excluded list in config/monthly_sources.yaml.
+
+# Display order. Each story appears once, in the first section that claims it.
+# A service section takes what that service decided, bought, said or argued
+# about. A domain section takes what cuts across services or belongs to
+# industry, allies or adversaries.
+services:
+  - id: army
+    name: Army
+    scope: Army programs, budget, force design and the Army Transformation Initiative, Army contracts and OTAs, Army leadership statements on what it wants to buy.
+  - id: navy
+    name: Navy and Marine Corps
+    scope: Navy and Marine Corps programs, the shipbuilding plan, budget, force design, Navy and Marine unmanned programs, contracts, protests and leadership statements.
+  - id: air_force
+    name: Air Force
+    scope: Air Force programs (CCA, F-47, B-21, E-7, tankers), budget, force design, AFWERX, contracts and leadership statements.
+  - id: space_force
+    name: Space Force
+    scope: Space Force programs, budget, commercial space buys, SDA tranches, launch procurement, SpaceWERX and leadership statements.
+  - id: pentagon
+    name: The Pentagon and Congress
+    scope: The Secretary and Deputy Secretary of War, acquisition reform across the department, DIU, OSC, the budget, appropriations, continuing resolutions, the NDAA, reconciliation and supplementals, the incoming committee leaders, and joint commands such as SOCOM.
+
+domains:
+  - id: air_missile_defense
+    name: Air and missile defense
+    scope: Golden Dome, the Missile Defense Agency, space-based interceptors, hypersonic defense, interceptor production and integrated air and missile defense.
+  - id: maritime
+    name: Maritime
+    scope: Shipyards and the maritime industrial base, allied shipbuilding in the US, unmanned surface and undersea vessels from any buyer, the Coast Guard, maritime operations and the Chinese navy.
+  - id: space
+    name: Space
+    scope: National security space outside the Space Force's own decisions, including the NRO, launch capacity, commercial space companies, space finance and Chinese and Russian counterspace activity.
+  - id: cyber_ew
+    name: Cyber and electronic warfare
+    scope: Cyber Command, Pentagon cyber and EW programs and policy, major state-backed intrusions into defense or critical infrastructure, and EW lessons from Ukraine. Cyber only where it ties to defense, defense tech companies or AI.
+  - id: autonomy
+    name: Drones, AI and autonomy
+    scope: Drone Dominance, Replicator, counter-drone (JIATF-401), DIU autonomy programs, Pentagon AI policy and contracts with AI labs, and battlefield evidence on drones.
+  - id: munitions
+    name: Munitions
+    scope: Production rates and multiyear buys, solid rocket motors, energetics, low-cost cruise missiles and new munitions companies, stockpiles.
+  - id: supply_chain
+    name: Supply chain and industrial base
+    scope: Critical minerals and rare earths, magnets, microelectronics, batteries, DPA Title III and OSC loans, export controls, tariffs and China's countermeasures.
+
+length:
+  words_min: 1200
+  words_max: 1600
+  reading_minutes: 7
+
+# Claude models by stage. Each can be overridden with an env var:
+# MONTHLY_TRIAGE_MODEL, MONTHLY_SEARCH_MODEL, MONTHLY_WRITE_MODEL, MONTHLY_CHECK_MODEL.
+models:
+  triage: claude-haiku-5-5
+  search: claude-sonnet-5-5
+  write: claude-opus-5-5
+  check: claude-sonnet-5-5
+
+# Dollars per million tokens (input, output), for the cost line in the footer.
+# Web search is billed separately at $10 per 1,000 searches.
+prices:
+  claude-haiku-5-5: [0.10, 0.50]
+  claude-sonnet-5-5: [2.00, 10.00]
+  claude-opus-5-5: [4.00, 20.00]
+web_search_per_1000: 10.00
+
+limits:
+  feed_max_pages: 12        # pages per WordPress feed while paging back a month
+  search_tool_uses: 12      # web_search plus web_fetch calls per search agent
+  triage_keep_per_section: 14
+  analysis_keep: 20        # analysis pieces kept that fit no single section
+  min_triage_score: 5
+  full_text_fetches: 40     # articles read in full before the write step
+  full_text_chars: 6000

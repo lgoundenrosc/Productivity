@@ -37,6 +37,7 @@ jobs:
         run: python -m tracker.main
       - name: Save which events were already sent
         run: |
+          [ -f data/seen.json ] || exit 0   # the off-slot run exits before writing it
           git config user.name "events-digest-bot"
           git config user.email "events-digest-bot@users.noreply.github.com"
           git add data/seen.json
