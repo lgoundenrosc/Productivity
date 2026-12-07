@@ -1,0 +1,77 @@
+# The people who shape defense money and law, tracked by role. The digest
+# uses these names when it writes the Congress section, and each run checks
+# them: a script looks for each name on the committee's own page
+# (check_url), and a search agent checks the executive branch roles. Any
+# mismatch is listed in the email footer. Update the names here when one
+# changes.
+#
+# Checked 2026-12-07 against committee sites, war.gov, whitehouse.gov and
+# news reports. Democrats won both chambers on 2026-11-03, so the 120th
+# Congress, seated on 2027-01-03, will change most congressional rows.
+# Expect the committee pages to change wholesale in January and February 2027.
+as_of: 2026-12-07
+
+roles:
+  # House Armed Services
+  - {role: "HASC chair", name: "Mike Rogers", party: "R-AL",
+     check_url: "https://armedservices.house.gov/about/members.htm"}
+  - {role: "HASC ranking member", name: "Adam Smith", party: "D-WA",
+     check_url: "https://armedservices.house.gov/about/members.htm",
+     note: "Likely chair in the 120th Congress; not yet chosen"}
+  # Senate Armed Services
+  - {role: "SASC chair", name: "Roger Wicker", party: "R-MS",
+     check_url: "https://www.armed-services.senate.gov/about/members"}
+  - {role: "SASC ranking member", name: "Jack Reed", party: "D-RI",
+     check_url: "https://www.armed-services.senate.gov/about/members",
+     note: "Likely chair in the 120th Congress; not yet chosen"}
+  # Appropriations
+  - {role: "House Appropriations chair", name: "Tom Cole", party: "R-OK",
+     check_url: "https://appropriations.house.gov/about/membership"}
+  - {role: "House Appropriations ranking member", name: "Rosa DeLauro", party: "D-CT",
+     check_url: "https://appropriations.house.gov/about/membership"}
+  - {role: "House Appropriations Defense Subcommittee chair", name: "Ken Calvert", party: "R-CA",
+     check_url: "https://appropriations.house.gov/about/subcommittee-rosters"}
+  - {role: "House Appropriations Defense Subcommittee ranking member", name: "Betty McCollum", party: "D-MN",
+     check_url: "https://appropriations.house.gov/about/subcommittee-rosters"}
+  - {role: "Senate Appropriations chair", name: "Susan Collins", party: "R-ME",
+     check_url: "https://www.appropriations.senate.gov/about/members",
+     note: "Lost re-election on 2026-11-03; leaves office 2027-01-03"}
+  - {role: "Senate Appropriations vice chair", name: "Patty Murray", party: "D-WA",
+     check_url: "https://www.appropriations.senate.gov/about/members"}
+  - {role: "Senate Appropriations Defense Subcommittee chair", name: "Mitch McConnell", party: "R-KY",
+     check_url: "https://www.appropriations.senate.gov/about/members",
+     note: "Retiring; leaves office 2027-01-03"}
+  - {role: "Senate Appropriations Defense Subcommittee ranking member", name: "Chris Coons", party: "D-DE",
+     check_url: "https://www.appropriations.senate.gov/about/members"}
+  # Leadership
+  - {role: "Speaker of the House", name: "Mike Johnson", party: "R-LA",
+     note: "Hakeem Jeffries is Speaker-designate; floor vote 2027-01-03. Jim Jordan leads House Republicans in the next Congress"}
+  - {role: "House Majority Leader", name: "Steve Scalise", party: "R-LA"}
+  - {role: "House Minority Leader", name: "Hakeem Jeffries", party: "D-NY"}
+  - {role: "Senate Majority Leader", name: "John Thune", party: "R-SD",
+     note: "Becomes Minority Leader in January 2027"}
+  - {role: "Senate Minority Leader", name: "Chuck Schumer", party: "D-NY",
+     note: "Becomes Majority Leader in January 2027; said on 2026-12-06 he won't run in 2028"}
+  # China select committee
+  - {role: "House China Select Committee chair", name: "John Moolenaar", party: "R-MI",
+     check_url: "https://chinaselectcommittee.house.gov/members"}
+  - {role: "House China Select Committee ranking member", name: "Ro Khanna", party: "D-CA",
+     check_url: "https://chinaselectcommittee.house.gov/members",
+     note: "Ranking member since January 2026; the committee must be re-created by the new House"}
+  # Reform caucuses
+  - {role: "House Defense Modernization Caucus co-chair", name: "Pat Ryan", party: "D-NY"}
+  - {role: "House Defense Modernization Caucus co-chair", name: "Rob Wittman", party: "R-VA",
+     note: "Lost re-election on 2026-11-03; leaves office 2027-01-03"}
+  - {role: "Senate Defense Modernization Caucus co-chair", name: "Mark Kelly", party: "D-AZ"}
+  - {role: "Senate Defense Modernization Caucus co-chair", name: "Kevin Cramer", party: "R-ND"}
+  # Executive branch
+  - {role: "Secretary of War", name: "Pete Hegseth"}
+  - {role: "Deputy Secretary of War", name: "Steve Feinberg"}
+  - {role: "Under Secretary for Acquisition and Sustainment", name: "Michael Duffey"}
+  - {role: "Under Secretary for Research and Engineering", name: "Emil Michael"}
+  - {role: "Under Secretary (Comptroller)", name: "Jules Hurst",
+     note: "Confirmed 2026-08-07"}
+  - {role: "DIU director", name: "Travis Metz",
+     note: "Acting since October 2026 while Owen West runs the unmanned systems acquisition office"}
+  - {role: "Office of Strategic Capital director", name: "David Lorch"}
+  - {role: "OMB director", name: "Russell Vought"}

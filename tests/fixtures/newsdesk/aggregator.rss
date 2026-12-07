@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+<title>Aggregator</title>
+<item>
+  <title>Global arms industry revenue climbs to record</title>
+  <link>https://aggregator.example/links/global-arms</link>
+  <originallink>https://www.defensenews.com/industry/2026/12/06/global-arms-industry-revenue/</originallink>
+  <pubDate>Sun, 06 Dec 2026 12:00:00 GMT</pubDate>
+  <description>SIPRI's yearly ranking.</description>
+</item>
+<item>
+  <title>Today's links</title>
+  <link>https://aggregator.example/issue/42</link>
+  <pubDate>Fri, 04 Dec 2026 12:00:00 GMT</pubDate>
+  <description><![CDATA[<ul><li><a href="https://breakingdefense.com/2026/12/space-force-awards-tracking-contract/">Space Force awards missile tracking contract to startup</a> on Breaking Defense.</li>
+  <li><a href="https://aggregator.example/subscribe">Subscribe to this newsletter</a></li></ul>]]></description>
+</item>
+</channel>
+</rss>
