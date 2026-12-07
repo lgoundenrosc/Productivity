@@ -109,7 +109,7 @@ which the write step reads and the lint parses for its banned words.
 | Stage | What happens | Model |
 |---|---|---|
 | Collect | 18 RSS feeds paged back through the month (Breaking Defense by service, DefenseScoop, USNI News, Naval News, SpaceNews, War on the Rocks, AEI, Atlantic Council, Mitchell, CIMSEC, MWI), plus 14 search agents, one per section, one for think tanks without feeds and one for next month's calendar | Sonnet for search |
-| Triage | Each item gets a section and a 0 to 10 score; the best 14 per section go forward | Haiku |
+| Triage | Each item gets a section and a 0 to 10 score, and the best 14 per section go forward | Haiku |
 | Read | Full text of the top 40 free articles | none |
 | Write | One call writes the digest as JSON | Opus |
 | Check | Every number, name and date checked against the cited source | Sonnet |
@@ -125,7 +125,7 @@ spending anything.
 ## Running by hand
 
 ```
-python -m monthly.main --fetch-only --month 2026-11     # check every feed; no Claude calls
+python -m monthly.main --fetch-only --month 2026-11     # check every feed, no Claude calls
 python -m monthly.main --dry-run --month 2026-11        # write out/monthly_digest.html
 python -m monthly.main --only s_army,bd_land --dry-run  # some sources only
 python -m monthly.main --from-json d.json --month 2026-11 --dry-run   # lint and render a prepared digest
@@ -135,6 +135,6 @@ From GitHub: Actions > Monthly services and domains digest > Run workflow,
 with an optional month and a force switch.
 
 Secrets: `ANTHROPIC_API_KEY`, `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`, and
-optionally `MONTHLY_DIGEST_TO` (comma-separated; defaults to `DIGEST_TO`, then
+optionally `MONTHLY_DIGEST_TO` (comma-separated, defaulting to `DIGEST_TO`, then
 `GMAIL_ADDRESS`). Model per stage can be changed with `MONTHLY_TRIAGE_MODEL`,
 `MONTHLY_SEARCH_MODEL`, `MONTHLY_WRITE_MODEL` and `MONTHLY_CHECK_MODEL`.
