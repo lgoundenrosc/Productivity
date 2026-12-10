@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rosc founder intake</title>
+<meta name="claude:search" content="A founder intake form for a venture fund that invests in defense and national security companies. Founders describe their team, product, traction, funding round, ownership and export control status, link a deck and submit. Navy and gold styling, one long form with section links and a progress count. Also called a pitch submission form, deal flow intake or startup application.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+/* VOICE: formal and brief, a fund speaking to founders it takes seriously.
+   IDEA: a filed submission packet, ruled sections in one calm column.
+   PICTURE: the form itself, under a modest title and a ruled strip of mandate facts.
+   COLOUR and TYPE: Rosc navy ground, ivory type, muted gold for marks and actions. Source Serif 4, Barlow Condensed for small UI.
+   LAYOUT: sticky bar with progress and section links, 760px column, short fields two-up above 640px. */
+:root{color-scheme:dark;--navy:#182042;--ivory:#f5f0e4;--grey:#dfdfdf;--gold:#d1b385;--bg:var(--navy);--ink:var(--ivory);
+  --surface:color-mix(in srgb,var(--ivory) 4%,var(--navy));--field:color-mix(in srgb,#000 24%,var(--navy));
+  --line:color-mix(in srgb,var(--ivory) 18%,var(--navy));--muted:color-mix(in srgb,var(--grey) 70%,var(--navy));
+  --good:#93c2a2;--bad:#e39a90;--warn:#e3c27e;
+  --serif:"Source Serif 4","Iowan Old Style",Georgia,serif;--cond:"Barlow Condensed","Arial Narrow",sans-serif}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--serif);overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--gold)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.bar{position:sticky;top:0;z-index:10;background:var(--navy);border-bottom:1px solid var(--line)}
+.bar-in{max-width:1080px;margin:0 auto;padding:8px max(4vw,16px);display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;min-height:60px}
+.mark{font:600 24px/1 var(--serif);color:var(--ivory);text-decoration:none;letter-spacing:.01em}
+.nav{display:flex;flex:1 1 auto;overflow-x:auto;scrollbar-width:none}
+.nav a{flex:none;font:500 17px/1 var(--cond);color:var(--muted);text-decoration:none;padding:14px 10px}
+.nav a:hover{color:var(--ink)}
+.nav a.done{color:var(--ink)}
+.nav a.done::after{content:" \2713";color:var(--good)}
+.prog{display:flex;align-items:center;gap:10px;margin-left:auto;font:500 16px var(--cond);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.track{width:90px;height:3px;background:var(--line)}
+.fill{display:block;height:100%;width:0;background:var(--gold);transition:width .25s}
+@media(max-width:899px){.nav{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 18px;border:1px solid var(--line);border-radius:2px;background:transparent;color:var(--ink);font:600 18px/1.1 var(--cond);cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--gold);color:var(--gold)}
+.btn.pri{background:var(--gold);border-color:var(--gold);color:var(--navy)}
+.btn.pri:hover{background:transparent;color:var(--gold)}
+.btn.sm{min-height:40px;padding:6px 14px;font-size:17px}
+.btn.danger{color:var(--bad)}
+.btn.danger.arm{background:var(--bad);border-color:var(--bad);color:var(--navy)}
+.btn:disabled{opacity:.5;cursor:default}
+.linkbtn{background:none;border:0;padding:10px 0;min-height:44px;color:var(--muted);font:500 17px var(--cond);text-decoration:underline;cursor:pointer}
+.linkbtn:hover{color:var(--ink)}
+.linkbtn.arm{color:var(--bad)}
+
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,16px) 80px}
+.hero{padding:clamp(32px,6vw,60px) 0 8px}
+h1{font:400 clamp(34px,6vw,48px)/1.05 var(--serif);margin:0 0 16px;text-wrap:balance}
+.lede{margin:0;max-width:62ch;color:color-mix(in srgb,var(--ivory) 88%,var(--navy))}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:28px 0 0;border-top:1px solid var(--gold);border-bottom:1px solid var(--line)}
+.facts div{padding:14px 16px 14px 0}
+.facts dt{font:600 16px/1.2 var(--cond);color:var(--gold);margin-bottom:4px}
+.facts dd{margin:0;font-size:15px;line-height:1.4}
+@media(max-width:700px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.banner{margin:24px 0 0;padding:14px 16px;border:1px solid var(--line);border-left:3px solid var(--gold);background:var(--surface);font-size:16px}
+.banner p{margin:0}
+.reqnote{margin:28px 0 0;font:500 17px var(--cond);color:var(--muted)}
+.req{color:var(--gold);margin-left:4px;font-weight:400}
+
+.sec{padding:36px 0 4px;margin-top:28px;border-top:1px solid var(--line)}
+.sec h2{font:400 30px/1.15 var(--serif);margin:0 0 8px;text-wrap:balance}
+.intro{margin:0 0 22px;color:var(--muted);font-size:16px;max-width:62ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 18px}
+.f{grid-column:1/-1;display:grid;gap:7px;border:0;padding:0;margin:0}
+.f.half{grid-column:span 1}
+@media(max-width:640px){.f.half{grid-column:1/-1}}
+.f>label,.f>legend{font:600 17px/1.35 var(--serif);padding:0}
+.f>legend{margin-bottom:7px}
+.help{margin:0;font-size:15px;line-height:1.45;color:var(--muted)}
+input[type=text],input[type=email],input[type=url],input[type=search],select,textarea{width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:2px;background:var(--field);font-size:17px}
+textarea{min-height:104px;resize:vertical;line-height:1.5}
+select{appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23d1b385' stroke-width='1.6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+select option{background:var(--navy)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
+::placeholder{color:color-mix(in srgb,var(--grey) 42%,var(--navy))}
+.f.bad input,.f.bad select,.f.bad textarea,.f.bad .opt{border-color:var(--bad)}
+.err{margin:0;font:500 16px/1.3 var(--cond);color:var(--bad)}
+.err:empty{display:none}
+.meta{display:flex;justify-content:space-between;gap:10px;font:500 15px var(--cond);color:var(--muted);font-variant-numeric:tabular-nums}
+.meta .money{color:var(--gold)}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts.col{flex-direction:column;align-items:stretch}
+.opt{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:2px;background:var(--field);cursor:pointer;font-size:16px;line-height:1.35}
+.opt input{accent-color:var(--gold);width:18px;height:18px;margin:0;flex:none}
+.opt:has(input:checked){border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--navy))}
+.consent .opt{align-items:flex-start;padding:12px 14px}
+.consent .opt input{margin-top:3px}
+.fr{display:grid;grid-template-columns:1.1fr 1fr 1.4fr auto;gap:8px;margin-bottom:8px}
+@media(max-width:640px){.fr{grid-template-columns:1fr 1fr;padding-bottom:12px;border-bottom:1px solid var(--line)}.fr input:nth-child(3){grid-column:1/-1}}
+.x{min-height:46px;padding:0 12px;border:1px solid var(--line);border-radius:2px;background:transparent;color:var(--muted);font:500 16px var(--cond);cursor:pointer}
+.x:hover:not(:disabled){color:var(--bad);border-color:var(--bad)}
+.x:disabled{opacity:.4;cursor:default}
+
+.panel{margin-top:40px;padding:24px;border:1px solid var(--line);border-top-color:var(--gold);background:var(--surface)}
+.panel h2{font:400 28px/1.15 var(--serif);margin:0 0 10px}
+.panel p{margin:0 0 10px;max-width:62ch}
+.small{font-size:15px;color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+.status{font:500 17px/1.3 var(--cond);color:var(--muted)}
+.status.bad{color:var(--bad)}
+.foot{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin-top:14px;font:500 16px var(--cond);color:var(--muted)}
+
+.inbox{max-width:1080px;margin:0 auto;padding:36px max(4vw,16px) 80px}
+.ihead{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;padding-bottom:16px;border-bottom:1px solid var(--gold)}
+.ihead h1{font-size:clamp(32px,5vw,42px);margin:0 0 4px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;flex:0 1 460px}
+.tools input{flex:1 1 220px}
+.m{margin:0;font:500 17px var(--cond);color:var(--muted)}
+.ihelp{margin:14px 0 0;font-size:15px;color:var(--muted);max-width:70ch}
+.card{margin-top:14px;padding:18px 20px;border:1px solid var(--line);background:var(--surface)}
+.card h3{margin:0;font:600 23px/1.2 var(--serif)}
+.card .one{margin:4px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.chip{font:600 15px/1 var(--cond);padding:5px 8px;border:1px solid currentColor;border-radius:2px}
+.chip.good{color:var(--good)}.chip.bad{color:var(--bad)}.chip.warn{color:var(--warn)}.chip.info{color:var(--grey)}
+.card .actions{margin-top:12px}
+.detail{margin-top:14px;border-top:1px solid var(--line)}
+.detail h4{margin:18px 0 6px;font:600 17px var(--cond);color:var(--gold)}
+.detail dl{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:6px 18px;margin:0;font-size:15px}
+.detail dt{color:var(--muted)}
+.detail dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:600px){.detail dl{grid-template-columns:minmax(0,1fr)}.detail dd{margin-bottom:8px}}
+.empty{margin:28px 0;color:var(--muted)}
+
+.fb{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgb(0 0 0 / .55)}
+.fb-in{width:min(640px,100%);padding:22px;background:var(--navy);border:1px solid var(--gold)}
+.fb-in h2{margin:0 0 6px;font:400 24px var(--serif)}
+.fb-in textarea{min-height:240px;margin:10px 0 14px;font-size:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:50;max-width:calc(100vw - 32px);padding:10px 16px;background:var(--ivory);color:var(--navy);font:600 17px var(--cond);border-radius:2px}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-in">
+    <a class="mark" href="#top">Rosc</a>
+    <nav class="nav" id="nav" aria-label="Form sections"></nav>
+    <div class="prog" id="prog"><span class="track" aria-hidden="true"><span class="fill" id="fill"></span></span><span id="prog-t"></span></div>
+    <a class="btn sm" id="team-btn" href="#submissions" hidden>Submissions</a>
+  </div>
+</header>
+
+<div id="founder-view">
+  <div class="wrap">
+    <div class="hero" id="top">
+      <h1>Pitch Rosc</h1>
+      <p class="lede">Rosc backs founders building for the national security of the United States and its allies. Tell us about the company and the round. Most founders finish in about 15 minutes, and your answers save in this browser as you go, so you can stop and come back.</p>
+      <dl class="facts">
+        <div><dt>Stages</dt><dd>Pre-seed, seed and Series A</dd></div>
+        <div><dt>First check</dt><dd>$1M to $5M</dd></div>
+        <div><dt>Geography</dt><dd>United States first, then Europe and allied nations</dd></div>
+        <div><dt>Outside our scope</dt><dd>Healthcare, life sciences and consumer goods</dd></div>
+      </dl>
+    </div>
+    <div class="banner" id="signin-note" hidden><p>You'll need to be signed in at <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">claude.ai</a> to submit, because this form sends answers through Claude. If you'd rather not sign in, fill it in and download a copy at the end.</p></div>
+    <div class="banner" id="prior" hidden><p id="prior-t"></p></div>
+
+    <div id="form-area">
+      <p class="reqnote">Questions marked <span class="req" aria-hidden="true">*</span><span class="sr">with an asterisk</span> are required. The rest help us move faster.</p>
+      <form id="form" novalidate>
+        <div id="sections"></div>
+        <section class="panel" aria-labelledby="send-h">
+          <h2 id="send-h">What happens next</h2>
+          <p>An associate reads every submission against Rosc's mandate. If there's a fit, we'll email you to set up a first call.</p>
+          <p class="small">Your answers go to Rosc's investment team, who can see what you send and when.</p>
+          <div class="actions">
+            <button class="btn pri" type="submit" id="submit">Submit to Rosc</button>
+            <button class="btn" type="button" id="dl-copy">Download a copy</button>
+            <span class="status" id="status" role="status"></span>
+          </div>
+        </section>
+      </form>
+      <section class="panel" id="offline" hidden aria-labelledby="off-h">
+        <h2 id="off-h">Sign in to send this</h2>
+        <p>This page sends answers through Claude, so you need to be signed in at <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">claude.ai</a> to submit. Sign in, reopen this link and press Submit again. Your answers stay saved in this browser.</p>
+        <p id="off-alt"></p>
+        <div class="actions">
+          <button class="btn" type="button" id="off-dl">Download a copy</button>
+          <button class="btn" type="button" id="off-copy">Copy my answers</button>
+        </div>
+      </section>
+      <div class="foot"><span id="saved"></span><button type="button" class="linkbtn" id="clear">Clear form</button></div>
+    </div>
+
+    <section class="panel" id="done" hidden aria-labelledby="done-h" tabindex="-1">
+      <h2 id="done-h">Thanks. Rosc has your submission.</h2>
+      <p id="done-t"></p>
+      <p>An associate reads every submission against Rosc's mandate. If there's a fit, we'll email you to set up a first call. You can come back to this link to update your answers.</p>
+      <div class="actions">
+        <button class="btn" type="button" id="done-dl">Download a copy</button>
+        <button class="btn" type="button" id="done-edit">Edit my answers</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<main class="inbox" id="inbox" hidden aria-labelledby="ib-h">
+  <div class="ihead">
+    <div><h1 id="ib-h">Submissions</h1><p class="m" id="count"></p></div>
+    <div class="tools">
+      <input type="search" id="q" placeholder="Search company, contact or email" aria-label="Search submissions">
+      <button class="btn sm" type="button" id="csv">Download CSV</button>
+    </div>
+  </div>
+  <p class="ihelp">Only Rosc's editors see this view. Copy for Stage 1 puts a summary of the submission on your clipboard. Paste it into Call notes in the Stage 1 screening form and press Apply to form.</p>
+  <p class="status" id="ib-status" role="status"></p>
+  <div id="cards"></div>
+</main>
+
+<div class="fb" id="fb" hidden role="dialog" aria-labelledby="fb-h">
+  <div class="fb-in">
+    <h2 id="fb-h">Copy this text</h2>
+    <p class="small">Your browser blocked automatic copying. Select the text below and copy it.</p>
+    <textarea id="fb-t" readonly aria-labelledby="fb-h"></textarea>
+    <button class="btn" type="button" id="fb-x">Close</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+function el(tag, props, kids) {
+  const n = document.createElement(tag);
+  if (props) for (const k in props) {
+    const v = props[k];
+    if (v == null || v === false) continue;
+    if (k === 'text') n.textContent = v;
+    else if (k === 'class') n.className = v;
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of [].concat(kids == null ? [] : kids)) if (c != null && c !== false) n.append(c);
+  return n;
+}
+
+/* ---------- Settings ---------- */
+const INTAKE_EMAIL = ''; // set to Rosc's deal-flow address to show it to founders who can't sign in
+const DKEY = 'rosc-intake-draft-v1';
+const COUNTRIES = ['United States','United Kingdom','Canada','Australia','New Zealand','Israel','Japan','South Korea','Taiwan','Germany','France','Netherlands','Sweden','Norway','Denmark','Finland','Poland','Estonia','Latvia','Lithuania','Ireland','Italy','Spain','Portugal','Switzerland','Austria','Belgium','Czech Republic','Romania','Ukraine','Other'];
+const CORE = COUNTRIES.filter(c => c !== 'Other');
+const SECTORS = ['Space','Robotics and autonomy','Supply chain and logistics','Advanced hardware and manufacturing','Kinetics and munitions','Electrification and energy','Critical materials','Critical minerals','Software / AI','Other'];
+const incorporated = a => ['C-corp','LLC','Other entity'].includes(a.entity);
+const yesOrUnsure = v => v === 'Yes' || v === 'Not sure';
+
+/* ---------- Questions (ids feed the Stage 1 screen and the CSV) ---------- */
+const S = [
+  { id: 'company', short: 'Company', title: 'You and your company', fields: [
+    { id: 'company', t: 'text', l: 'Company legal name', req: 1, ac: 'organization' },
+    { id: 'website', t: 'url', l: 'Website', req: 1, ph: 'https://', ac: 'url' },
+    { id: 'contactName', t: 'text', l: 'Your name', req: 1, half: 1, ac: 'name' },
+    { id: 'contactRole', t: 'text', l: 'Your title', req: 1, half: 1, ph: 'CEO and co-founder', ac: 'organization-title' },
+    { id: 'email', t: 'email', l: 'Email', req: 1, half: 1, ac: 'email' },
+    { id: 'phone', t: 'text', l: 'Phone', half: 1, ac: 'tel' },
+    { id: 'founders', t: 'founders', l: 'Founders', req: 1, h: 'Everyone with a founder title. Add a LinkedIn link where you have one.' },
+    { id: 'team', t: 'area', l: 'Why is this the team to build it?', max: 1500, h: 'Technical depth, military or government service, prior companies and exits.' },
+    { id: 'fte', t: 'text', l: 'Full-time employees', half: 1, ph: '6', im: 'numeric' },
+    { id: 'founded', t: 'year', l: 'Year founded', half: 1, ph: '2025' },
+    { id: 'entity', t: 'select', l: 'Legal entity', req: 1, half: 1, o: ['C-corp','LLC','Other entity','Not incorporated yet'] },
+    { id: 'incCountry', t: 'select', l: 'Country of incorporation', half: 1, o: COUNTRIES, w: incorporated },
+    { id: 'incState', t: 'text', l: 'State or province of incorporation', half: 1, ph: 'Delaware', w: incorporated },
+    { id: 'hqCountry', t: 'select', l: 'Headquarters country', req: 1, half: 1, o: COUNTRIES },
+    { id: 'hqCity', t: 'text', l: 'Headquarters city', req: 1, half: 1, ph: 'Arlington, VA' }
+  ]},
+  { id: 'product', short: 'Product', title: "What you're building",
+    intro: "Write it the way you'd explain it to a program manager. Plain language beats jargon.", fields: [
+    { id: 'oneLiner', t: 'text', l: 'Describe the company in one sentence', req: 1, max: 180, ph: 'We build ... for ...' },
+    { id: 'problem', t: 'area', l: 'What problem are you solving, and for whom?', req: 1, max: 1500 },
+    { id: 'solution', t: 'area', l: "How does the product work, and what's different about it?", req: 1, max: 2000 },
+    { id: 'sectors', t: 'checks', l: "Which of Rosc's focus areas fit?", req: 1, o: SECTORS, h: 'Pick all that apply.' },
+    { id: 'sectorOther', t: 'text', l: 'Describe the area', max: 200, w: a => (a.sectors || []).includes('Other') },
+    { id: 'natsec', t: 'area', l: 'Why does this matter for US or allied national security?', req: 1, max: 1500, h: 'Name the mission, capability gap or supply chain it addresses.' },
+    { id: 'market', t: 'radio', l: "Who's your market?", req: 1, col: 1, o: ['Defense and government only','Dual-use, defense and commercial','Commercial first, with defense applications'] },
+    { id: 'buyers', t: 'checks', l: 'Who buys it, or will?', o: ['US military services','Intelligence community','Other US federal agencies','Allied ministries of defence','Prime contractors and systems integrators','State and local government','Critical infrastructure operators','Commercial companies'] },
+    { id: 'trl', t: 'select', l: 'How mature is the technology?', req: 1, o: ['TRL 1-3: concept or lab proof','TRL 4-5: prototype tested in a lab or relevant setting','TRL 6-7: prototype demonstrated in an operational setting','TRL 8-9: qualified, fielded or in production'] },
+    { id: 'ip', t: 'area', l: 'Patents and other IP, with dates filed or granted', max: 1000 }
+  ]},
+  { id: 'traction', short: 'Traction', title: 'Market and traction',
+    intro: "Name customers and programs where you can, and say what's paid.", fields: [
+    { id: 'revenue', t: 'select', l: 'Revenue, last 12 months', req: 1, half: 1, o: ['Pre-revenue','Under $250k','$250k to $1M','$1M to $5M','Over $5M'] },
+    { id: 'recurring', t: 'select', l: 'How much of it recurs?', half: 1, o: ['None yet','Some','Most','All'], w: a => !!a.revenue && a.revenue !== 'Pre-revenue' },
+    { id: 'customers', t: 'area', l: 'Customers, pilots and letters of intent', max: 1500, h: '"Two paid Army pilots, $180k in total, and an LOI from a prime" is the level of detail we want.' },
+    { id: 'gov', t: 'checks', l: 'Government awards to date', o: ['SBIR or STTR Phase I','SBIR or STTR Phase II','SBIR Phase III or other production contract','OTA prototype agreement','CSO or other DIU award','Grants or other non-dilutive funding','Program of record','None yet'], none: 'None yet' },
+    { id: 'nonDilutive', t: 'money', l: 'Non-dilutive funding received to date (USD)', half: 1, ph: '1.2M', w: a => (a.gov || []).some(x => x !== 'None yet') },
+    { id: 'govDetails', t: 'area', l: 'Agency, program, value and date of each award', max: 1200, w: a => (a.gov || []).some(x => x !== 'None yet') },
+    { id: 'businessModel', t: 'area', l: 'How do you make money?', max: 1000, h: 'Hardware sales, software licences or services, and a typical contract size.' },
+    { id: 'gtm', t: 'area', l: 'How will you reach buyers?', max: 1000, h: 'Sales motion, contract vehicles and channel partners.' },
+    { id: 'partners', t: 'area', l: 'Key partners and suppliers', max: 800 },
+    { id: 'competition', t: 'area', l: 'Who else solves this problem, and why do you win?', req: 1, max: 1500 }
+  ]},
+  { id: 'round', short: 'Round', title: 'The round',
+    intro: 'Rough numbers are fine. Type amounts as 3M, 750k or a full number.', fields: [
+    { id: 'stage', t: 'select', l: 'Stage of this round', req: 1, half: 1, o: ['Pre-seed','Seed','Seed+','Series A','Series B or later'] },
+    { id: 'raise', t: 'money', l: "Amount you're raising (USD)", req: 1, half: 1, ph: '3M' },
+    { id: 'instrument', t: 'select', l: 'Instrument', half: 1, o: ['SAFE','Convertible note','Priced equity','Other','Not decided'] },
+    { id: 'roundStatus', t: 'select', l: 'Where is the round?', req: 1, half: 1, o: ['Not yet open','Open','Partly committed','Closing'] },
+    { id: 'valuation', t: 'money', l: 'Valuation or cap (USD)', half: 1, ph: '15M' },
+    { id: 'valuationBasis', t: 'select', l: 'That figure is', half: 1, o: ['Pre-money','Post-money','SAFE cap'], w: a => !!(a.valuation || '').trim() },
+    { id: 'committed', t: 'money', l: 'Committed so far (USD)', half: 1, ph: '1M', w: a => ['Open','Partly committed','Closing'].includes(a.roundStatus) },
+    { id: 'lead', t: 'radio', l: 'Do you have a lead?', o: ['Yes',"No, we're looking for one"] },
+    { id: 'leadName', t: 'text', l: "Who's leading?", w: a => a.lead === 'Yes' },
+    { id: 'raisedToDate', t: 'money', l: 'Equity and convertible funding raised before this round (USD)', half: 1, ph: '500k' },
+    { id: 'investors', t: 'area', l: 'Current investors, with the round and date each came in', max: 1200, h: 'Funds, angels and strategic investors.' },
+    { id: 'useOfFunds', t: 'checks', l: 'What will the money pay for?', req: 1, o: ['R&D / product','Hiring','Go-to-market / sales','Manufacturing / production','Capex / facilities','Certification / compliance','Working capital','Other'] },
+    { id: 'milestones', t: 'area', l: 'What will this round get you to?', max: 1200, h: 'The milestones, and how many months of runway.' },
+    { id: 'capTable', t: 'area', l: 'Anything unusual on the cap table?', max: 800, h: 'A large SAFE stack, debt, side letters or a departed founder with equity.' },
+    { id: 'exit', t: 'area', l: 'Likely acquirers or exit paths', max: 800 }
+  ]},
+  { id: 'security', short: 'Security', title: 'Ownership and security',
+    intro: "Rosc's companies sell to US and allied defense customers. These questions catch issues that could block a deal or a contract later. None rules you out on its own, and Not sure is a fine answer.", fields: [
+    { id: 'foreign', t: 'radio', l: 'Does any foreign government, or an entity it controls, hold equity, debt, board seats or special rights in the company?', req: 1, o: ['No','Yes','Not sure'] },
+    { id: 'concern', t: 'radio', l: 'Does the company have investors, customers, suppliers or operations in China, Russia, Iran or North Korea?', req: 1, o: ['No','Yes','Not sure'] },
+    { id: 'riskDetails', t: 'area', l: 'Tell us more', max: 1000, w: a => yesOrUnsure(a.foreign) || yesOrUnsure(a.concern) },
+    { id: 'exportCtl', t: 'select', l: 'Export control status of the product', req: 1, o: ['ITAR (on the US Munitions List)','EAR controlled (for example a 600-series or 9x515 item)','EAR99 or not controlled','Controlled under a non-US regime','Not yet determined'] },
+    { id: 'clearance', t: 'checks', l: 'Security clearances', o: ['Company holds a facility clearance','Facility clearance sponsored or in process','Founders or staff hold personnel clearances','None'], none: 'None' },
+    { id: 'supply', t: 'area', l: 'Single-source or foreign-sourced parts and materials you depend on', max: 1000, h: 'Magnets, chips, batteries, energetics, rare earths, or anything with one supplier.' }
+  ]},
+  { id: 'materials', short: 'Materials', title: 'Materials and sign-off',
+    intro: 'Check that each link opens for someone outside your company without a request for access.', fields: [
+    { id: 'deck', t: 'url', l: 'Link to your deck', req: 1, ph: 'https://', h: 'DocSend, Google Drive or Dropbox.' },
+    { id: 'deckCode', t: 'text', l: 'Passcode, if the link has one', half: 1 },
+    { id: 'model', t: 'url', l: 'Link to your financial model', half: 1, ph: 'https://' },
+    { id: 'links', t: 'area', l: 'Other links', max: 800, h: 'Demo video, one-pager, data room or press.' },
+    { id: 'whyRosc', t: 'area', l: 'Why Rosc?', max: 1000, h: 'What you want from an investor beyond the check.' },
+    { id: 'source', t: 'select', l: 'How did you hear about Rosc?', req: 1, half: 1, o: ['Referral','Rosc reached out','Event','Rosc writing or social media','Search','Other'] },
+    { id: 'referrer', t: 'text', l: 'Who referred you?', half: 1, ph: 'Name and firm', w: a => a.source === 'Referral' },
+    { id: 'note', t: 'area', l: 'Anything else we should know?', max: 1200 },
+    { id: 'okAccurate', t: 'consent', l: "The answers are accurate to the best of my knowledge, and I'm authorized to share them on the company's behalf.", req: 1 },
+    { id: 'okNoCui', t: 'consent', l: 'This submission and the linked materials contain no classified information, CUI or export-controlled technical data.', req: 1 }
+  ]}
+];
+const ALL = [], F = {};
+S.forEach(s => s.fields.forEach(f => { f.sec = s; ALL.push(f); F[f.id] = f; }));
+
+/* ---------- State ---------- */
+let A = {}, founders = [blankF()], touched = {}, tried = false;
+let db = null, user = null, uid = null, dl = null, canEdit = false, existing = null, rows = null, subscribed = false;
+const openIds = new Set();
+function blankF() { return { name: '', role: '', linkedin: '' }; }
+function cleanF(x) { x = x && typeof x === 'object' ? x : {}; return { name: String(x.name || '').slice(0, 200), role: String(x.role || '').slice(0, 200), linkedin: String(x.linkedin || '').slice(0, 300) }; }
+function sanitize(o) {
+  const out = {};
+  if (!o || typeof o !== 'object') return out;
+  ALL.forEach(f => {
+    const v = o[f.id];
+    if (f.t === 'founders') return;
+    if (f.t === 'checks') { if (Array.isArray(v)) { const ok = v.filter(x => f.o.includes(x)); if (ok.length) out[f.id] = ok; } }
+    else if (f.t === 'consent') { if (v === true) out[f.id] = true; }
+    else if (typeof v === 'string') { if ((f.t === 'select' || f.t === 'radio') && !f.o.includes(v)) return; out[f.id] = v.slice(0, f.max || 2000); }
+  });
+  return out;
+}
+function loadDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DKEY) || 'null');
+    if (d && d.A) { A = sanitize(d.A); if (Array.isArray(d.founders) && d.founders.length) founders = d.founders.map(cleanF); }
+  } catch (e) { /* storage unavailable */ }
+}
+let saveT = null;
+function saveDraft() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    try { localStorage.setItem(DKEY, JSON.stringify({ A, founders, t: Date.now() })); $('#saved').textContent = 'Saved in this browser'; }
+    catch (e) { $('#saved').textContent = ''; }
+  }, 300);
+}
+const hasDraft = () => Object.keys(A).length > 0 || founders.some(p => p.name || p.role || p.linkedin);
+
+/* ---------- Values and checks ---------- */
+function parseMoney(s) {
+  if (typeof s !== 'string') return null;
+  const t = s.replace(/[$,\s]/g, '').toLowerCase();
+  const m = /^(\d+(?:\.\d+)?)(k|m|mm|b|bn)?$/.exec(t);
+  if (!m) return null;
+  return Math.round(parseFloat(m[1]) * ({ k: 1e3, m: 1e6, mm: 1e6, b: 1e9, bn: 1e9 }[m[2]] || 1));
+}
+const usd = n => '$' + n.toLocaleString('en-US');
+const money = v => { const n = parseMoney(v || ''); return n == null ? (v || '') : usd(n); };
+const vis = f => !f.w || f.w(A);
+function filled(f) {
+  const v = A[f.id];
+  if (f.t === 'founders') return founders.some(p => p.name.trim() && p.role.trim());
+  if (f.t === 'checks') return Array.isArray(v) && v.length > 0;
+  if (f.t === 'consent') return v === true;
+  return typeof v === 'string' && v.trim() !== '';
+}
+function problem(f) {
+  if (!vis(f)) return null;
+  if (f.req && !filled(f)) return { req: true, m: f.t === 'consent' ? 'Please confirm this to submit.' : f.t === 'founders' ? 'Add at least one founder with a name and role.' : 'Required.' };
+  const v = typeof A[f.id] === 'string' ? A[f.id].trim() : '';
+  if (f.t === 'founders' && founders.some(p => p.linkedin.trim() && !/^https:\/\/\S+\.\S+/.test(p.linkedin.trim()))) return { m: 'LinkedIn links should start with https://' };
+  if (!v) return null;
+  if (f.t === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return { m: 'Enter an email address like name@company.com.' };
+  if (f.t === 'url' && !/^https:\/\/\S+\.\S+/.test(v)) return { m: 'Enter a link that starts with https://' };
+  if (f.t === 'money' && parseMoney(v) == null) return { m: 'Enter an amount such as 3M, 750k or 2500000.' };
+  if (f.t === 'year' && !/^(19|20)\d\d$/.test(v)) return { m: 'Enter a four-digit year.' };
+  return null;
+}
+function cleanAnswers() {
+  const out = {};
+  ALL.forEach(f => {
+    if (f.t === 'founders' || !vis(f)) return;
+    const v = A[f.id];
+    if (f.t === 'checks') { if (Array.isArray(v) && v.length) out[f.id] = v.slice(); }
+    else if (f.t === 'consent') { if (v === true) out[f.id] = true; }
+    else if (typeof v === 'string' && v.trim()) out[f.id] = v.trim();
+  });
+  return out;
+}
+const cleanFounders = () => founders.map(p => ({ name: p.name.trim(), role: p.role.trim(), linkedin: p.linkedin.trim() })).filter(p => p.name || p.role || p.linkedin);
+function fmtVal(f, v) {
+  if (Array.isArray(v)) return v.join(', ');
+  if (v === true) return 'Confirmed';
+  if (f.t === 'money') return money(v);
+  return String(v);
+}
+const founderLine = p => [p.name, p.role, p.linkedin].filter(Boolean).join(', ');
+function dateStr(iso) { const d = new Date(iso); return isNaN(d) ? 'date unknown' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+function todayLocal() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+/* ---------- Build the form ---------- */
+function buildField(f) {
+  const hid = f.h ? 'h-' + f.id : null, eid = 'e-' + f.id;
+  const desc = [hid, eid].filter(Boolean).join(' ');
+  const group = f.t === 'radio' || f.t === 'checks' || f.t === 'founders';
+  const w = el(group ? 'fieldset' : 'div', { class: 'f' + (f.half ? ' half' : '') + (f.t === 'consent' ? ' consent' : ''), id: 'w-' + f.id, 'aria-describedby': group ? desc : null });
+  const star = f.req ? [el('span', { class: 'req', 'aria-hidden': 'true', text: '*' }), el('span', { class: 'sr', text: ' (required)' })] : [];
+  if (group) w.append(el('legend', null, [f.l].concat(star)));
+  else if (f.t !== 'consent') w.append(el('label', { for: 'i-' + f.id }, [f.l].concat(star)));
+  if (f.h) w.append(el('p', { class: 'help', id: hid, text: f.h }));
+  const after = () => { touched[f.id] = true; refresh(); };
+
+  if (['text', 'email', 'url', 'money', 'year'].includes(f.t)) {
+    const inp = el('input', { id: 'i-' + f.id, type: f.t === 'email' ? 'email' : f.t === 'url' ? 'url' : 'text', placeholder: f.ph, maxlength: f.max || 300, autocomplete: f.ac || 'off', 'aria-describedby': desc, 'aria-required': f.req ? 'true' : null, inputmode: f.t === 'year' ? 'numeric' : f.im, spellcheck: f.t === 'email' || f.t === 'url' ? 'false' : null });
+    inp.value = A[f.id] || '';
+    w.append(inp);
+    let mh = null;
+    if (f.t === 'money') { mh = el('span', { class: 'money', id: 'mh-' + f.id }); w.append(el('div', { class: 'meta' }, [mh, el('span')])); }
+    const paintMoney = () => { if (mh) { const n = parseMoney(inp.value); mh.textContent = n != null && inp.value.trim() ? '= ' + usd(n) : ''; } };
+    paintMoney();
+    inp.addEventListener('input', () => { A[f.id] = inp.value; paintMoney(); changed(); });
+    inp.addEventListener('blur', () => {
+      if (f.t === 'url') { const v = inp.value.trim(); if (v && !/^[a-z]+:\/\//i.test(v)) { inp.value = 'https://' + v; A[f.id] = inp.value; saveDraft(); } }
+      after();
+    });
+  } else if (f.t === 'area') {
+    const ta = el('textarea', { id: 'i-' + f.id, rows: 4, maxlength: f.max || 1000, 'aria-describedby': desc, 'aria-required': f.req ? 'true' : null });
+    ta.value = A[f.id] || '';
+    const cnt = el('span');
+    const paint = () => { cnt.textContent = ta.value.length ? ta.value.length + ' / ' + (f.max || 1000) + ' characters' : ''; };
+    paint();
+    w.append(ta, el('div', { class: 'meta' }, [el('span'), cnt]));
+    ta.addEventListener('input', () => { A[f.id] = ta.value; paint(); changed(); });
+    ta.addEventListener('blur', after);
+  } else if (f.t === 'select') {
+    const sel = el('select', { id: 'i-' + f.id, 'aria-describedby': desc, 'aria-required': f.req ? 'true' : null }, [el('option', { value: '', text: 'Choose one' })].concat(f.o.map(o => el('option', { value: o, text: o }))));
+    sel.value = A[f.id] || '';
+    w.append(sel);
+    sel.addEventListener('change', () => { A[f.id] = sel.value; touched[f.id] = true; changed(); });
+  } else if (f.t === 'radio' || f.t === 'checks') {
+    const box = el('div', { class: 'opts' + (f.col ? ' col' : '') });
+    const inputs = f.o.map((o, i) => {
+      const inp = el('input', { type: f.t === 'radio' ? 'radio' : 'checkbox', name: f.id, value: o, id: 'i-' + f.id + (i ? '-' + i : '') });
+      inp.checked = f.t === 'radio' ? A[f.id] === o : (A[f.id] || []).includes(o);
+      box.append(el('label', { class: 'opt' }, [inp, o]));
+      return inp;
+    });
+    inputs.forEach(inp => inp.addEventListener('change', () => {
+      if (f.t === 'radio') A[f.id] = inp.value;
+      else {
+        if (f.none && inp.checked) inputs.forEach(o => { if (o !== inp && (inp.value === f.none || o.value === f.none)) o.checked = false; });
+        A[f.id] = inputs.filter(o => o.checked).map(o => o.value);
+      }
+      touched[f.id] = true; changed();
+    }));
+    w.append(box);
+  } else if (f.t === 'consent') {
+    const inp = el('input', { type: 'checkbox', id: 'i-' + f.id, 'aria-describedby': eid, 'aria-required': 'true' });
+    inp.checked = A[f.id] === true;
+    w.append(el('label', { class: 'opt' }, [inp, el('span', null, [f.l].concat(star))]));
+    inp.addEventListener('change', () => { if (inp.checked) A[f.id] = true; else delete A[f.id]; touched[f.id] = true; changed(); });
+  } else if (f.t === 'founders') {
+    const list = el('div', { id: 'fr-list' });
+    const add = el('button', { type: 'button', class: 'btn sm', id: 'fr-add', text: 'Add a founder' });
+    add.addEventListener('click', () => { founders.push(blankF()); renderFounders(); changed(); const ins = $('#fr-list').querySelectorAll('input'); ins[ins.length - 3].focus(); });
+    w.append(list, el('div', null, [add]));
+  }
+  w.append(el('p', { class: 'err', id: eid, 'aria-live': 'polite' }));
+  f.box = w;
+  return w;
+}
+function renderFounders() {
+  const list = $('#fr-list');
+  if (!list) return;
+  list.textContent = '';
+  founders.forEach((p, i) => {
+    const mk = (k, ph, lab, type) => {
+      const inp = el('input', { type, placeholder: ph, 'aria-label': lab + ', founder ' + (i + 1), maxlength: k === 'linkedin' ? 300 : 200, autocomplete: 'off', id: i === 0 && k === 'name' ? 'i-founders' : null });
+      inp.value = p[k];
+      inp.addEventListener('input', () => { p[k] = inp.value; changed(); });
+      inp.addEventListener('blur', () => {
+        if (k === 'linkedin') { const v = inp.value.trim(); if (v && !/^[a-z]+:\/\//i.test(v)) { inp.value = 'https://' + v; p[k] = inp.value; saveDraft(); } }
+        touched.founders = true; refresh();
+      });
+      return inp;
+    };
+    const x = el('button', { type: 'button', class: 'x', 'aria-label': 'Remove founder ' + (i + 1), text: 'Remove' });
+    x.disabled = founders.length === 1;
+    x.addEventListener('click', () => { founders.splice(i, 1); renderFounders(); changed(); });
+    list.append(el('div', { class: 'fr' }, [mk('name', 'Name', 'Name', 'text'), mk('role', 'Role, e.g. CTO', 'Role', 'text'), mk('linkedin', 'LinkedIn link', 'LinkedIn link', 'url'), x]));
+  });
+  $('#fr-add').disabled = founders.length >= 8;
+}
+function buildForm() {
+  const host = $('#sections'), nav = $('#nav');
+  host.textContent = ''; nav.textContent = '';
+  S.forEach(s => {
+    const grid = el('div', { class: 'grid' }, s.fields.map(buildField));
+    host.append(el('section', { class: 'sec', id: 's-' + s.id, 'aria-labelledby': 'h2-' + s.id }, [el('h2', { id: 'h2-' + s.id, text: s.title }), s.intro ? el('p', { class: 'intro', text: s.intro }) : null, grid]));
+    s.link = el('a', { href: '#s-' + s.id, text: s.short });
+    nav.append(s.link);
+  });
+  renderFounders();
+  refresh();
+}
+function changed() { refresh(); saveDraft(); }
+function refresh() {
+  ALL.forEach(f => {
+    f.box.hidden = !vis(f);
+    const p = problem(f);
+    const msg = p && (tried || (!p.req && touched[f.id])) ? p.m : '';
+    $('#e-' + f.id).textContent = msg;
+    f.box.classList.toggle('bad', !!msg);
+    const inp = $('#i-' + f.id);
+    if (inp) { if (msg) inp.setAttribute('aria-invalid', 'true'); else inp.removeAttribute('aria-invalid'); }
+  });
+  const reqs = ALL.filter(f => f.req && vis(f)), done = reqs.filter(filled).length;
+  $('#prog-t').textContent = done + ' of ' + reqs.length + ' required';
+  $('#fill').style.width = (reqs.length ? 100 * done / reqs.length : 0) + '%';
+  S.forEach(s => s.link.classList.toggle('done', s.fields.every(f => !vis(f) || ((!f.req || filled(f)) && !problem(f)))));
+}
+
+/* ---------- Text exports ---------- */
+function summaryText(doc) {
+  const a = doc.a || {}, L = ['Rosc founder intake', a.company || 'Company name not given', 'Prepared ' + dateStr(doc.submittedAt || new Date().toISOString())];
+  S.forEach(s => {
+    const part = [];
+    s.fields.forEach(f => {
+      if (f.t === 'founders') { (doc.founders || []).forEach(p => part.push('Founder: ' + founderLine(p))); return; }
+      const v = a[f.id];
+      if (v == null || v === '' || (Array.isArray(v) && !v.length)) return;
+      part.push(f.l + ': ' + fmtVal(f, v));
+    });
+    if (part.length) L.push('', s.title.toUpperCase(), ...part);
+  });
+  return L.join('\n') + '\n';
+}
+function stage1Notes(r) {
+  const a = r.a || {}, L = [];
+  const add = (label, v) => { if (v && String(v).trim()) L.push(label + ': ' + String(v).trim().replace(/\s*\n+\s*/g, ' ') + (/[.!?)]$/.test(String(v).trim()) ? '' : '.')); };
+  const list = v => Array.isArray(v) ? v.join(', ') : '';
+  L.push('Founder intake form submitted ' + dateStr(r.submittedAt) + (r.updatedAt && r.updatedAt !== r.submittedAt ? ', updated ' + dateStr(r.updatedAt) : '') + '.');
+  add('Company', [a.company, a.website].filter(Boolean).join(', '));
+  add('Contact', [a.contactName, a.contactRole, a.email, a.phone].filter(Boolean).join(', '));
+  add('Founders', (r.founders || []).map(founderLine).join(' | '));
+  add('Team background', a.team);
+  add('Full-time employees', a.fte);
+  add('Founded', a.founded);
+  add('Legal entity', [a.entity, a.incState, a.incCountry].filter(Boolean).join(', '));
+  add('Headquarters', [a.hqCity, a.hqCountry].filter(Boolean).join(', '));
+  add('Sectors', list(a.sectors) + (a.sectorOther ? ' (' + a.sectorOther + ')' : ''));
+  add('One line', a.oneLiner);
+  add('Problem', a.problem);
+  add('Solution', a.solution);
+  add('National security relevance', a.natsec);
+  add('Market', a.market);
+  add('Buyers', list(a.buyers));
+  add('Technology maturity', a.trl);
+  add('IP', a.ip);
+  add('Revenue, last 12 months', (a.revenue || '') + (a.recurring ? ', recurring share: ' + a.recurring.toLowerCase() : ''));
+  add('Customers and pilots', a.customers);
+  add('Government awards', list(a.gov) + (a.nonDilutive ? ', ' + money(a.nonDilutive) + ' non-dilutive in total' : ''));
+  add('Award details', a.govDetails);
+  add('Business model', a.businessModel);
+  add('Go-to-market', a.gtm);
+  add('Partners and suppliers', a.partners);
+  add('Competition', a.competition);
+  add('Raising', [a.stage, a.raise ? money(a.raise) : '', a.instrument ? 'instrument ' + a.instrument : ''].filter(Boolean).join(', '));
+  add('Valuation', a.valuation ? money(a.valuation) + (a.valuationBasis ? ' ' + a.valuationBasis.toLowerCase() : '') : '');
+  add('Round status', [a.roundStatus, a.committed ? money(a.committed) + ' committed' : ''].filter(Boolean).join(', '));
+  add('Lead', a.lead === 'Yes' ? (a.leadName || 'yes') : a.lead ? 'none yet' : '');
+  add('Raised before this round', a.raisedToDate ? money(a.raisedToDate) : '');
+  add('Current investors', a.investors);
+  add('Use of funds', list(a.useOfFunds));
+  add('Milestones and runway', a.milestones);
+  add('Cap table notes', a.capTable);
+  add('Exit paths', a.exit);
+  add('Foreign government interest', a.foreign);
+  add('Ties to China, Russia, Iran or North Korea', a.concern);
+  add('Ownership and ties detail', a.riskDetails);
+  add('Export control', a.exportCtl);
+  add('Clearances', list(a.clearance));
+  add('Supply chain dependencies', a.supply);
+  add('Deck', [a.deck, a.deckCode ? 'passcode ' + a.deckCode : ''].filter(Boolean).join(', '));
+  add('Financial model', a.model);
+  add('Other links', a.links);
+  add('Why Rosc', a.whyRosc);
+  add('Source', [a.source, a.referrer].filter(Boolean).join(', '));
+  add('Founder note', a.note);
+  return L.join('\n');
+}
+function csv(list) {
+  const cols = ['submitted_at', 'updated_at'];
+  ALL.forEach(f => { cols.push(f.id); if (f.t === 'money') cols.push(f.id + '_usd'); });
+  const esc = v => { let s = v == null ? '' : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const out = [cols.join(',')];
+  list.forEach(r => {
+    const a = r.a || {}, vals = [r.submittedAt || '', r.updatedAt || ''];
+    ALL.forEach(f => {
+      if (f.t === 'founders') { vals.push((r.founders || []).map(p => [p.name, p.role, p.linkedin].filter(Boolean).join(' / ')).join(' | ')); return; }
+      const v = a[f.id];
+      vals.push(Array.isArray(v) ? v.join('; ') : v === true ? 'TRUE' : (v || ''));
+      if (f.t === 'money') { const n = parseMoney(v || ''); vals.push(n == null ? '' : n); }
+    });
+    out.push(vals.map(esc).join(','));
+  });
+  return out.join('\r\n') + '\r\n';
+}
+
+/* ---------- Copy, download, toast ---------- */
+let toastT = null;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3500); }
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); toast('Copied'); }
+  catch (e) { const ta = $('#fb-t'); ta.value = t; $('#fb').hidden = false; ta.focus(); ta.select(); }
+}
+async function saveFile(name, data) {
+  if (!dl) { copyText(data); return; }
+  try { const r = await dl.save({ filename: name, data }); if (r && r.status === 'saved') toast('Downloaded'); }
+  catch (e) {
+    const c = e && e.code;
+    if (c === 'declined') return;
+    if (c === 'rate_limited') toast('Try again in a moment.');
+    else { toast("Downloads aren't available here, so the text is ready to copy instead."); copyText(data); }
+  }
+}
+function myCopy() { return { a: cleanAnswers(), founders: cleanFounders(), submittedAt: (existing && existing.submittedAt) || new Date().toISOString() }; }
+function fileName(company, ext) { const n = (company || 'company').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'company'; return 'Rosc-intake-' + n + '.' + ext; }
+function downloadMine() { const d = myCopy(); saveFile(fileName(d.a.company, 'txt'), summaryText(d)); }
+$('#dl-copy').addEventListener('click', downloadMine);
+$('#off-dl').addEventListener('click', downloadMine);
+$('#done-dl').addEventListener('click', downloadMine);
+$('#off-copy').addEventListener('click', () => copyText(summaryText(myCopy())));
+$('#fb-x').addEventListener('click', () => { $('#fb').hidden = true; });
+$('#off-alt').textContent = INTAKE_EMAIL ? 'Or download a copy and email it to ' + INTAKE_EMAIL + '.' : 'Or download a copy and send it to the person at Rosc who shared this link.';
+
+/* ---------- Claude platform: submissions, sign-in and team view ---------- */
+const C = window.claude && typeof window.claude.use === 'function' ? window.claude : null;
+const timeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+if (C) C.use('downloads').then(x => { dl = x; }).catch(() => {});
+const plat = C ? (async () => {
+  try { user = await C.use('user'); } catch (e) { user = null; }
+  if (user) { try { canEdit = !!(await user.canEdit()); } catch (e) { canEdit = false; } if (canEdit) { $('#team-btn').hidden = false; route(); } }
+  try { db = await C.use('db'); } catch (e) { db = null; }
+  if (db && user) { try { uid = await user.id(); } catch (e) { uid = null; } }
+  $('#signin-note').hidden = !!(db && uid);
+  if (db && uid) loadExisting();
+  if (canEdit) route();
+})() : Promise.resolve().then(() => { $('#signin-note').hidden = false; });
+
+async function loadExisting() {
+  try {
+    const snap = await timeout(db.doc('submissions/' + uid).get(), 10000);
+    if (!snap.exists) return;
+    existing = snap.data();
+    if (!hasDraft()) { A = sanitize(existing.a); founders = Array.isArray(existing.founders) && existing.founders.length ? existing.founders.map(cleanF) : [blankF()]; buildForm(); }
+    $('#prior-t').textContent = 'You submitted this on ' + dateStr(existing.submittedAt) + '. If you submit again, your new answers replace the earlier ones.';
+    $('#prior').hidden = false;
+  } catch (e) { /* the form still works without the earlier copy */ }
+}
+
+$('#form').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  tried = true; refresh();
+  const bad = ALL.filter(f => problem(f));
+  const st = $('#status');
+  if (bad.length) {
+    st.className = 'status bad';
+    st.textContent = bad.length === 1 ? 'One answer needs attention.' : bad.length + ' answers need attention.';
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    bad[0].box.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    const fi = bad[0].box.querySelector('input,select,textarea');
+    if (fi) fi.focus({ preventScroll: true });
+    return;
+  }
+  const btn = $('#submit');
+  btn.disabled = true; st.className = 'status'; st.textContent = 'Sending...';
+  try { await timeout(plat, 12000); } catch (e) { /* treat as not signed in */ }
+  if (!db || !uid) { btn.disabled = false; st.textContent = ''; $('#offline').hidden = false; $('#offline').scrollIntoView({ block: 'start' }); return; }
+  const now = new Date().toISOString();
+  const doc = { v: 1, a: cleanAnswers(), founders: cleanFounders(), submittedAt: (existing && existing.submittedAt) || now, updatedAt: now };
+  try {
+    await timeout(db.doc('submissions/' + uid).set(doc), 15000);
+    existing = doc; st.textContent = '';
+    $('#form-area').hidden = true; $('#prior').hidden = true;
+    $('#done-t').textContent = 'Submitted ' + dateStr(now) + ' for ' + (doc.a.company || 'your company') + '. We\'ll reach you at ' + (doc.a.email || 'the email you gave') + '.';
+    $('#done').hidden = false; $('#done').focus(); $('#done').scrollIntoView({ block: 'start' });
+  } catch (e) {
+    st.className = 'status bad';
+    st.textContent = "Couldn't send your answers. Try again in a moment, or download a copy.";
+  } finally { btn.disabled = false; }
+});
+$('#done-edit').addEventListener('click', () => { $('#done').hidden = true; $('#form-area').hidden = false; $('#prior-t').textContent = 'You submitted this on ' + dateStr(existing.submittedAt) + '. If you submit again, your new answers replace the earlier ones.'; $('#prior').hidden = false; $('#top').scrollIntoView(); });
+
+let clearT = null;
+$('#clear').addEventListener('click', () => {
+  const b = $('#clear');
+  if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = 'Clear every answer?'; clearT = setTimeout(() => { b.classList.remove('arm'); b.textContent = 'Clear form'; }, 4000); return; }
+  clearTimeout(clearT); b.classList.remove('arm'); b.textContent = 'Clear form';
+  A = {}; founders = [blankF()]; touched = {}; tried = false;
+  try { localStorage.removeItem(DKEY); } catch (e) { /* nothing stored */ }
+  $('#saved').textContent = ''; $('#status').textContent = '';
+  buildForm(); toast('Form cleared');
+});
+
+/* Team view: only editors of this page see it */
+function route() {
+  const team = canEdit && location.hash === '#submissions';
+  $('#founder-view').hidden = team; $('#inbox').hidden = !team;
+  $('#nav').hidden = team; $('#prog').hidden = team;
+  const b = $('#team-btn');
+  b.textContent = team ? 'Back to the form' : 'Submissions' + (rows ? ' (' + rows.length + ')' : '');
+  b.setAttribute('href', team ? '#top' : '#submissions');
+  if (team) subscribe();
+}
+window.addEventListener('hashchange', route);
+function subscribe() {
+  if (subscribed || !db) { if (!db) $('#ib-status').textContent = 'Submissions load once Claude connects. If this stays, reload the page.'; return; }
+  subscribed = true;
+  $('#ib-status').textContent = 'Loading submissions...';
+  const t = setTimeout(() => { if (!rows) $('#ib-status').textContent = 'Submissions are slow to load. Check your connection.'; }, 10000);
+  try {
+    db.collection('submissions').orderBy('updatedAt', 'desc').onSnapshot(snap => {
+      clearTimeout(t);
+      rows = snap.docs.map(d => { const x = d.data() || {}; return { id: d.id, a: x.a || {}, founders: Array.isArray(x.founders) ? x.founders.map(cleanF) : [], submittedAt: x.submittedAt, updatedAt: x.updatedAt }; });
+      $('#ib-status').textContent = '';
+      renderInbox(); route();
+    }, () => { clearTimeout(t); $('#ib-status').textContent = "Couldn't load submissions. Reload the page to try again."; });
+  } catch (e) { clearTimeout(t); $('#ib-status').textContent = "Couldn't load submissions. Reload the page to try again."; }
+}
+function checksFor(a) {
+  const c = [], n = parseMoney(a.raise || ''), sec = a.sectors || [], gov = (a.gov || []).filter(x => x !== 'None yet');
+  if (a.stage === 'Series B or later') c.push(['warn', 'Later than Series A']);
+  if (n != null && n < 1e6) c.push(['warn', 'Round under $1M']);
+  if (a.hqCountry && !CORE.includes(a.hqCountry)) c.push(['warn', 'HQ outside core geography']);
+  if (sec.length && sec.every(x => x === 'Other')) c.push(['warn', 'Outside focus areas']);
+  if (a.entity === 'Not incorporated yet') c.push(['warn', 'Not incorporated']);
+  if (a.foreign === 'Yes') c.push(['bad', 'Foreign government interest']); else if (a.foreign === 'Not sure') c.push(['warn', 'Foreign government interest unclear']);
+  if (a.concern === 'Yes') c.push(['bad', 'Country-of-concern ties']); else if (a.concern === 'Not sure') c.push(['warn', 'Country-of-concern ties unclear']);
+  if ((a.exportCtl || '').startsWith('ITAR')) c.push(['info', 'ITAR']);
+  if (gov.length) c.push(['good', 'Government awards']);
+  if (a.revenue && a.revenue !== 'Pre-revenue') c.push(['good', 'Revenue ' + a.revenue.replace(/^Under/, 'under').replace(/^Over/, 'over')]);
+  if (a.lead === 'Yes') c.push(['good', 'Lead in place']);
+  return c;
+}
+function detailEl(r) {
+  const box = el('div', { class: 'detail' });
+  S.forEach(s => {
+    const dlist = el('dl');
+    s.fields.forEach(f => {
+      if (f.t === 'founders') { if (r.founders.length) dlist.append(el('dt', { text: f.l }), el('dd', { text: r.founders.map(founderLine).join('\n') })); return; }
+      const v = r.a[f.id];
+      if (v == null || v === '' || (Array.isArray(v) && !v.length)) return;
+      dlist.append(el('dt', { text: f.l }), el('dd', { text: fmtVal(f, v) }));
+    });
+    if (dlist.childNodes.length) box.append(el('h4', { text: s.title }), dlist);
+  });
+  return box;
+}
+function card(r) {
+  const a = r.a, n = parseMoney(a.raise || '');
+  const meta = [a.stage, n != null ? usd(n) + ' raise' : '', [a.hqCity, a.hqCountry].filter(Boolean).join(', '), 'submitted ' + dateStr(r.submittedAt) + (r.updatedAt && r.updatedAt !== r.submittedAt ? ', updated ' + dateStr(r.updatedAt) : '')].filter(Boolean).join(' · ');
+  const deck = typeof a.deck === 'string' && /^https:\/\//i.test(a.deck) ? el('a', { href: a.deck, target: '_blank', rel: 'noopener noreferrer', text: 'Open deck' }) : null;
+  const contact = [a.contactName, a.contactRole, a.email].filter(Boolean).join(', ');
+  const show = el('button', { type: 'button', class: 'btn sm', 'aria-expanded': String(openIds.has(r.id)), text: openIds.has(r.id) ? 'Hide answers' : 'Show answers' });
+  const copy = el('button', { type: 'button', class: 'btn sm', text: 'Copy for Stage 1' });
+  const del = el('button', { type: 'button', class: 'btn sm danger', text: 'Delete' });
+  const c = el('article', { class: 'card' }, [
+    el('h3', { text: a.company || 'Company name not given' }),
+    a.oneLiner ? el('p', { class: 'one', text: a.oneLiner }) : null,
+    el('p', { class: 'm', text: meta }),
+    contact ? el('p', { class: 'm', text: contact }) : null,
+    el('div', { class: 'chips' }, checksFor(a).map(([k, t]) => el('span', { class: 'chip ' + k, text: t }))),
+    el('div', { class: 'actions' }, [show, copy, deck, del])
+  ]);
+  let detail = openIds.has(r.id) ? detailEl(r) : null;
+  if (detail) c.append(detail);
+  show.addEventListener('click', () => {
+    if (openIds.has(r.id)) { openIds.delete(r.id); if (detail) detail.remove(); detail = null; show.textContent = 'Show answers'; show.setAttribute('aria-expanded', 'false'); }
+    else { openIds.add(r.id); detail = detailEl(r); c.append(detail); show.textContent = 'Hide answers'; show.setAttribute('aria-expanded', 'true'); }
+  });
+  copy.addEventListener('click', () => copyText(stage1Notes(r)));
+  let armT = null;
+  del.addEventListener('click', async () => {
+    if (!del.classList.contains('arm')) { del.classList.add('arm'); del.textContent = 'Confirm delete'; armT = setTimeout(() => { del.classList.remove('arm'); del.textContent = 'Delete'; }, 4000); return; }
+    clearTimeout(armT); del.disabled = true;
+    try { await db.doc('submissions/' + r.id).delete(); toast('Deleted'); }
+    catch (e) { toast("Couldn't delete it. Try again."); del.disabled = false; del.classList.remove('arm'); del.textContent = 'Delete'; }
+  });
+  return c;
+}
+function renderInbox() {
+  const list = $('#cards'), q = $('#q').value.trim().toLowerCase();
+  list.textContent = '';
+  if (!rows) return;
+  $('#count').textContent = rows.length === 1 ? '1 submission' : rows.length + ' submissions';
+  const shown = rows.filter(r => !q || [r.a.company, r.a.oneLiner, r.a.contactName, r.a.email].join(' ').toLowerCase().includes(q));
+  if (!rows.length) list.append(el('p', { class: 'empty', text: 'No submissions yet. Share this page with founders and their answers will appear here.' }));
+  else if (!shown.length) list.append(el('p', { class: 'empty', text: 'No submissions match that search.' }));
+  shown.forEach(r => list.append(card(r)));
+}
+$('#q').addEventListener('input', renderInbox);
+$('#csv').addEventListener('click', () => { if (rows && rows.length) saveFile('rosc-intake-submissions-' + todayLocal() + '.csv', csv(rows)); else toast('No submissions to export yet.'); });
+
+/* ---------- Start ---------- */
+loadDraft();
+buildForm();
+if (hasDraft()) $('#saved').textContent = 'Saved in this browser';
+}
+</script>
+</body>
+</html>
