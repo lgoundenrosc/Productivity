@@ -49,7 +49,8 @@ def _word_pattern(word):
     if word.endswith("ic"):
         return rf"{word}(?:s|ally)?"
     double = word + word[-1] if re.match(r".*[^aeiou][aeiou][bdgmnprt]$", word) and len(word) <= 5 else word
-    return rf"(?:{word}(?:s|es|ed|ing|ly|ness|ment|ments|er|ers|ity|ities)?|{double}(?:ed|ing|er|ers))"
+    plural = "es" if re.search(r"(s|x|z|ch|sh)$", word) else "s"
+    return rf"(?:{word}(?:{plural}|ed|ing|ly|ness|ment|ments|er|ers|ity|ities)?|{double}(?:ed|ing|er|ers))"
 
 
 @lru_cache(maxsize=None)

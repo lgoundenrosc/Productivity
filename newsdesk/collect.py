@@ -179,7 +179,8 @@ def expand_links(it, src):
         h = config.host_of(href)
         if not href.startswith("http") or len(text) < 15 or not h or _same_site(h, own):
             continue
-        if re.search(r"(buttondown|substack|twitter|x\.com|linkedin|facebook|youtube|mailto|unsubscribe)", href):
+        if re.search(r"(buttondown|substack|twitter|x\.com|linkedin|facebook|youtube|mailto|unsubscribe|"
+                     r"google\.com|bing\.com|t\.co/|bit\.ly)", href):
             continue
         parent = a.find_parent(["p", "li"]) or a
         sub = items.make(src, text, href, datetime.fromisoformat(it["published"]),

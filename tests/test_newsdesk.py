@@ -377,3 +377,23 @@ def test_configs_are_consistent():
     for stage in config.STAGES:
         assert config.model(stage).startswith("claude-")
     assert all(r.get("name") and r.get("role") for r in config.people()["roles"])
+
+
+def test_lint_does_not_read_sites_as_sit():
+    assert lint.lint_text("Eighteen states nominated about three dozen sites.") == []
+    assert lint.lint_text("The fund sits on cash.")
+
+
+def test_bot_check_pages_are_not_full_text(monkeypatch):
+    captcha = "<html><body><p>Your request has been flagged as potentially automated. Please complete the CAPTCHA below and click Request Access to continue reading this page.</p></body></html>"
+    monkeypatch.setattr(net, "fetch", lambda url, browser=False, timeout=30: net.Page(url, 200, captcha.encode(), captcha, "text/html"))
+    docs = read.Docs()
+    did = read.Reader(docs, set()).read(it("Profit policy", "https://www.federalregister.gov/d/1", source="Federal Register"), 5000)
+    assert docs.get(did)["kind"] == "dek"
+
+
+def test_aggregator_skips_search_engine_links():
+    src = {"id": "agg", "name": "Aggregator", "type": "news"}
+    agg = it("Issue", "https://buttondown.com/x/issue", dek="")
+    agg["_html"] = '<p><a href="https://www.google.com/search?q=General+Atomics">General Atomics news on Google</a></p>'
+    assert collect.expand_links(agg, src) == []

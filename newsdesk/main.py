@@ -215,8 +215,8 @@ def main(argv=None):
                         ("Name check (config/news_people.yaml)", people_notes),
                         ("Fact check changes", fixes[:12] + ([f"and {len(fixes) - 12} more"] if len(fixes) > 12 else [])),
                         ("Style lint, still failing after one rewrite", [f"{s} ({'; '.join(p)})" for _, s, p in left]),
-                        ("Run", [f"{len(found)} items from {with_items} of {total_src} sources; {len(kept)} cleared triage; "
-                                 f"{len(stories)} stories; {fetched} full-text reads; {words:,} words; "
+                        ("Run", [f"{len(found)} items from {with_items} of {total_src} sources, {len(kept)} cleared triage, "
+                                 f"{len(stories)} stories, {fetched} full-text reads, {words:,} words, "
                                  f"{(time.time() - t0) / 60:.0f} minutes"]),
                     ])
         body = render.build(draft, docs, meta)

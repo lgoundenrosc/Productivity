@@ -12,6 +12,8 @@ from bs4 import BeautifulSoup
 
 from . import config, items, net
 
+BOT_WALL = re.compile(r"CAPTCHA|flagged as potentially automated|verify you are human|security verification|"
+                      r"Access Denied|enable JavaScript and cookies", re.I)
 PAYWALL = re.compile(r"subscribe to (continue|read)|subscribers only|to continue reading|already a subscriber|"
                      r"this (article|content) is (only )?(for|available to) (paid )?subscribers|sign in to read|"
                      r"create a free account to continue|unlock this article", re.I)
@@ -106,6 +108,8 @@ class Reader:
                 text, links = pdf_text(page.content), []
             else:
                 text, links = article_text(page.text, page.url)
+            if BOT_WALL.search(text[:2000]) and len(text.split()) < 600:
+                raise net.FetchError("the site served a bot check instead of the article")
             if PAYWALL.search(text[:3000]) and len(text.split()) < 400 or len(text.split()) < 60:
                 it = dict(it, paywalled=it.get("paywall_partial") or it.get("paywalled"))
                 return self.docs.add(it)
