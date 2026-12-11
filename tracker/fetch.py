@@ -71,7 +71,12 @@ def source_text(src, today=None, until=None, recent_days=30):
         return luma_text(src["url"])
     if kind == "rss":
         return rss_text(src["url"], recent_days)
-    return page_text(get_html(src["url"], browser=kind == "browser"), src["url"])
+    return page_text(source_html(src), src["url"])
+
+
+def source_html(src):
+    """Raw HTML of an http or browser source."""
+    return get_html(src["url"], browser=src.get("fetch") == "browser")
 
 
 def luma_text(url):

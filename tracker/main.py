@@ -3,11 +3,17 @@
     python -m tracker.main --dry-run      # build out/digest.html, send nothing
     python -m tracker.main --fetch-only   # check every source loads, no Claude calls
     python -m tracker.main                # full run: email the digest, update data/seen.json
+
+Without an API key, a Claude Code session does the Claude steps itself:
+
+    python -m tracker.main --prepare runs/2026-12-14 --start 2026-12-14
+    (the session reads runs/.../BRIEF.md and writes runs/.../out/*.json)
+    python -m tracker.main --build runs/2026-12-14     # checks coverage, writes out/digest.html
+    python -m tracker.main --record runs/2026-12-14    # after the email goes out
 """
 import argparse
 import os
 import sys
-import traceback
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -15,13 +21,41 @@ from zoneinfo import ZoneInfo
 
 import yaml
 
-from . import digest, fetch, gov, llm, store
+from . import digest, fetch, gov, harvest, llm, store
 
 ROOT = Path(__file__).resolve().parent.parent
 ET = ZoneInfo("America/New_York")
 PAGE_GROUPS = ["think_tanks_defense", "think_tanks_tech_policy", "other_orgs", "networking",
                "universities", "military", "general_search"]
 TRAVEL_TYPES = ("conference", "industry_day")
+
+
+def read_source(src, today, until):
+    """Page text for one source. Sources with an `event_link` pattern also
+    return a checklist of the events their listing shows in the window, and
+    notes on anything that kept that checklist from being complete."""
+    if not src.get("event_link"):
+        return fetch.source_text(src, today, until), None, []
+    browser = src.get("fetch") == "browser"
+    html = fetch.source_html(src)
+    cands, notes = harvest.checklist(src, html, today, until,
+                                     lambda u: fetch.get_html(u, browser=browser))
+    return fetch.page_text(html, src["url"]), cands, notes
+
+
+def recheck(src, cands, found, today, until, networking):
+    """A second look, from its own page, at each listed event that the
+    extraction of the listing left out."""
+    extra, notes = [], []
+    for c in harvest.uncovered(cands, found):
+        try:
+            html = fetch.get_html(c["url"], browser=src.get("fetch") == "browser")
+            text = fetch.page_text(html, c["url"])[:20000]
+            extra += llm.extract_events(src["name"], text, today, until,
+                                        src.get("dc_only", False), networking)
+        except Exception as exc:
+            notes.append(f"could not recheck listed event '{c['title'][:60]}' ({type(exc).__name__})")
+    return extra, notes
 
 
 def scrape_group(sources, today, until, fetch_only, networking=False):
@@ -32,13 +66,19 @@ def scrape_group(sources, today, until, fetch_only, networking=False):
             if fetch_only and src.get("fetch") == "search":
                 print(f"  {src['name']}: search agent (needs ANTHROPIC_API_KEY; skipped)")
                 continue
-            text = fetch.source_text(src, today, until)
+            text, cands, notes = read_source(src, today, until)
+            failures += [(src["name"], n) for n in notes]
             if fetch_only:
-                print(f"  {src['name']}: {len(text):,} chars of text")
+                listed = f", {len(cands)} listed events in the window" if cands is not None else ""
+                print(f"  {src['name']}: {len(text):,} chars of text{listed}")
                 continue
             found = llm.extract_events(src["name"], text, today, until,
                                        src.get("dc_only", False), networking)
-            if not found:
+            if cands:
+                extra, notes = recheck(src, cands, found, today, until, networking)
+                found += extra
+                failures += [(src["name"], n) for n in notes]
+            if not found and cands is None:
                 failures.append((src["name"], "page loaded but no upcoming events were found"))
             for e in found:
                 if e.get("date") and today.isoformat() <= e["date"] <= until.isoformat():
@@ -127,48 +167,24 @@ def intended_slot_ok():
     return slot.astimezone(ET).hour == 6
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--dry-run", action="store_true", help="write out/digest.html instead of emailing")
-    ap.add_argument("--fetch-only", action="store_true", help="load sources without calling Claude")
-    ap.add_argument("--only", help="comma-separated worker names, e.g. hill,other_orgs")
-    ap.add_argument("--start", help="first day of the digest window (YYYY-MM-DD); default today")
-    ap.add_argument("--skip", action="append", default=[],
-                    help="leave out events in a date range, FROM:TO (YYYY-MM-DD), repeatable")
-    args = ap.parse_args()
-
-    if not intended_slot_ok():
-        print("Not the 7am ET slot this week (daylight saving offset); exiting.")
-        return 0
-
+def load_config():
     cfg = yaml.safe_load((ROOT / "config/sources.yaml").read_text())
     profile = yaml.safe_load((ROOT / "config/profile.yaml").read_text())
-    today = date.fromisoformat(args.start) if args.start else datetime.now(ET).date()
-    skips = [tuple(date.fromisoformat(d) for d in r.split(":")) for r in args.skip]
-    local_until = today + timedelta(days=profile["lookahead_days"])
-    until = today + timedelta(days=profile["travel_lookahead_days"])
-
     covered = sorted({src["name"] for g in PAGE_GROUPS for src in cfg.get(g, [])
                       if src.get("fetch") != "search"})
     for src in cfg.get("general_search", []):
         src["focus"] = src["focus"].replace("{covered}", ", ".join(covered))
+    return cfg, profile
 
-    workers = PAGE_GROUPS + ["hill", "industry"]
-    if args.only:
-        workers = [w for w in workers if w in args.only.split(",")]
-    with ThreadPoolExecutor(len(workers)) as pool:
-        results = list(pool.map(
-            lambda w: run_worker(w, cfg, profile, today, until, args.fetch_only), workers))
-    if args.fetch_only:
-        for _, fails in results:
-            for name, msg in fails:
-                print(f"  FAILED {name}: {msg}")
-        return 0
 
+def assemble(results, profile, today, skips):
+    """Merges (worker, events) pairs into the digest: drops co-hosted
+    duplicates, marks NEW, applies the window and the location bonus.
+    Returns the events kept and the seen-store they were checked against."""
+    local_until = today + timedelta(days=profile["lookahead_days"])
     seen = store.load()
-    events, failures, ids = [], [], set()
-    for (evs, fails), worker in zip(results, workers):
-        failures += fails
+    events, ids = [], set()
+    for worker, evs in results:
         for e in evs:
             e["worker"] = worker
             eid = store.event_id(e)
@@ -177,11 +193,56 @@ def main():
             ids.add(eid)
             e["is_new"] = eid not in seen
             events.append(e)
-
     bonus = profile.get("location_bonus", {})
-    events = [e for e in events if place(e, today, local_until, bonus)
-              and not skipped(e, skips)]
+    events = [e for e in events if place(e, today, local_until, bonus) and not skipped(e, skips)]
+    return events, seen
 
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dry-run", action="store_true", help="write out/digest.html instead of emailing")
+    ap.add_argument("--fetch-only", action="store_true", help="load sources without calling Claude")
+    ap.add_argument("--only", help="comma-separated worker names, e.g. hill,other_orgs")
+    ap.add_argument("--start", help="first day of the digest window (YYYY-MM-DD); default today")
+    ap.add_argument("--skip", action="append", default=[],
+                    help="leave out events in a date range, FROM:TO (YYYY-MM-DD), repeatable")
+    ap.add_argument("--prepare", metavar="DIR", help="session run: fetch everything into DIR, no Claude calls")
+    ap.add_argument("--build", metavar="DIR", help="session run: check coverage and build the digest from DIR")
+    ap.add_argument("--record", metavar="DIR", help="session run: record DIR's digest events as sent")
+    ap.add_argument("--allow-gaps", action="store_true",
+                    help="with --build, list unchecked events as failures instead of stopping")
+    args = ap.parse_args()
+
+    if not intended_slot_ok():
+        print("Not the 7am ET slot this week (daylight saving offset); exiting.")
+        return 0
+
+    cfg, profile = load_config()
+    today = date.fromisoformat(args.start) if args.start else datetime.now(ET).date()
+    skips = [tuple(date.fromisoformat(d) for d in r.split(":")) for r in args.skip]
+    until = today + timedelta(days=profile["travel_lookahead_days"])
+
+    if args.prepare or args.build or args.record:
+        from . import session
+        if args.prepare:
+            return session.prepare(Path(args.prepare), cfg, profile, today)
+        if args.build:
+            return session.build(Path(args.build), profile, skips, args.allow_gaps)
+        return session.record(Path(args.record))
+
+    workers = PAGE_GROUPS + ["hill", "industry"]
+    if args.only:
+        workers = [w for w in workers if w in args.only.split(",")]
+    with ThreadPoolExecutor(len(workers)) as pool:
+        results = list(pool.map(
+            lambda w: run_worker(w, cfg, profile, today, until, args.fetch_only), workers))
+    failures = [f for _, fails in results for f in fails]
+    if args.fetch_only:
+        for name, msg in failures:
+            print(f"  FAILED {name}: {msg}")
+        return 0
+
+    events, seen = assemble([(w, evs) for w, (evs, _) in zip(workers, results)], profile, today, skips)
     body = digest.build(events, profile, today, failures)
     if args.dry_run:
         out = ROOT / "out" / "digest.html"

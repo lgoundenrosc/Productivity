@@ -20,7 +20,7 @@ call has to hold every page:
 | Worker | Sources | Method |
 |---|---|---|
 | `think_tanks_defense` | CSIS, CNAS, Hudson, Atlantic Council, AEI, Mitchell, Reagan Institute | page text, Claude extracts |
-| `think_tanks_tech_policy` | CSET, SCSP, RAND (DC only), Brookings, Carnegie | page text, Claude extracts |
+| `think_tanks_tech_policy` | CSET, SCSP, RAND (DC only), Brookings, Carnegie, Potomac Institute | page text, Claude extracts |
 | `other_orgs` | SpaceNews and DARPA (headless browser), AFCEA, Potomac Officers Club | page text, Claude extracts |
 | `networking` | Defense Tech DC, STATION DC and Luma DC calendars, Silicon Nation newsletter, Meetup and Eventbrite searches | happy hours, meetups and VC/investor events |
 | `universities` | GWU calendar API, plus a search agent for Georgetown, SAIS, the Bush School in DC, GW, GMU, UMD and UVA startup events | API and Claude web search |
@@ -35,6 +35,14 @@ groups, student-only and members-only events are filtered out or scored down.
 Each worker then scores its own events. Events seen in an earlier digest are
 recorded in `data/seen.json`, which the workflow commits back, so new ones get
 a NEW tag. Any source that fails is listed at the bottom of the email.
+
+Claude can skip an event when it reads a long listing. So every think tank
+source also has an `event_link` pattern, and the tracker builds a checklist
+without Claude: each event link on the listing (and its next pages) with the
+date printed on its card, or the date on the event's own page when the card
+shows none. Any listed event in the window that the extraction leaves out is
+read again from its own page. If a listing says it holds more results than
+the tracker could load, that goes in the failures section.
 
 AUSA, Heritage, FDD, CSBA, Axios and NDIA block automated access with
 Cloudflare or Incapsula challenges, so they aren't scraped.
@@ -67,10 +75,43 @@ python -m pytest tests                       # offline tests
 
 To trigger a real send from GitHub: Actions > Weekly DC events digest > Run workflow.
 
+## Running in a Claude Code session (no API key)
+
+A Claude Code session can do the Claude steps itself:
+
+```
+python -m tracker.main --prepare runs/2026-12-14 --start 2026-12-14
+```
+
+This fetches every source into `runs/2026-12-14/pages`, writes a checklist
+for each think tank, pulls the hearings and writes `BRIEF.md`: the same
+extraction and scoring rules the API calls use, plus the search agents' briefs.
+The session reads the pages, runs the searches, and writes scored events to
+`runs/2026-12-14/out/*.json`. It also writes any checklist events it leaves
+out on purpose to `out/*.skipped.json`, each with a reason.
+
+```
+python -m tracker.main --build runs/2026-12-14
+```
+
+`--build` stops and lists any checklist event that's in no output file and
+no skipped file. Once everything is accounted for, it writes
+`out/digest.html` and prints the email subject. After the email goes out:
+
+```
+python -m tracker.main --record runs/2026-12-14   # mark the events as sent in data/seen.json
+```
+
+In a Claude Code cloud container, Chromium is preinstalled. Install the
+Python Playwright release that matches it (the container's Node Playwright
+version) and skip `playwright install`.
+
 ## Tuning
 
 - `config/profile.yaml`: interests, what to score up or down, the categories,
   the in-person bonus (`format_bonus`), the score cutoff and how far ahead to look.
 - `config/sources.yaml`: sources, worker groups, the committee filter and the
-  SAM.gov phrases.
+  SAM.gov phrases. A source's `event_link` pattern turns on the checklist, and
+  `checklist_skip` drops listed events whose card matches (the Reagan Library's
+  Simi Valley events).
 - `TRACKER_MODEL` env var: the Claude model (default `claude-sonnet-5-5`).

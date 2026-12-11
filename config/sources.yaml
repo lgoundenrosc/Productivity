@@ -4,21 +4,47 @@
 
 # Each group runs as its own worker with its own Claude calls, so no one
 # context holds every page.
+
+# `event_link` is a pattern for the URLs of a source's own event pages. With
+# it, every event link on the listing (and its next pages) goes on a
+# checklist with the date shown on its card, and any listed event in the
+# window that Claude's extraction leaves out gets read again from its own
+# page. In a session run, --build stops until each one is accounted for.
 think_tanks_defense:
-  - {id: csis,      name: CSIS,                         url: "https://www.csis.org/events"}
-  - {id: cnas,      name: CNAS,                         url: "https://www.cnas.org/events"}
-  - {id: hudson,    name: Hudson Institute,             url: "https://www.hudson.org/events"}
-  - {id: atlantic,  name: Atlantic Council,             url: "https://www.atlanticcouncil.org/events/"}
-  - {id: aei,       name: AEI,                          url: "https://www.aei.org/events/"}
-  - {id: mitchell,  name: Mitchell Institute,           url: "https://mitchellaerospacepower.org/events/"}
-  - {id: reagan,    name: Reagan Institute,             url: "https://www.reaganfoundation.org/reagan-institute/events/"}
+  - {id: csis,      name: CSIS,                         url: "https://www.csis.org/events",
+     event_link: '^https://www\.csis\.org/events/[a-z0-9-]+$'}
+  - {id: cnas,      name: CNAS,                         url: "https://www.cnas.org/events",
+     event_link: '^https://www\.cnas\.org/events/(?!p\d+$)[a-z0-9-]+$'}
+  - {id: hudson,    name: Hudson Institute,             url: "https://www.hudson.org/events",
+     event_link: '^https://www\.hudson\.org/events/[a-z0-9-]+$'}
+  - {id: atlantic,  name: Atlantic Council,             url: "https://www.atlanticcouncil.org/events/",
+     event_link: '^https://www\.atlanticcouncil\.org/event/[a-z0-9-]+/?$'}
+  - {id: aei,       name: AEI,                          url: "https://www.aei.org/events/",
+     event_link: '^https://www\.aei\.org/events/[a-z0-9-]+/?$'}
+  - {id: mitchell,  name: Mitchell Institute,           url: "https://mitchellaerospacepower.org/events/",
+     event_link: '^https://(?:www\.)?mitchellaerospacepower\.org/events/[a-z0-9-]+/?$'}
+  # The listing shows no dates, so each event's own page is read for one. It
+  # also carries the Reagan Library's Simi Valley events, kept off the checklist.
+  - {id: reagan,    name: Reagan Institute,             url: "https://www.reaganfoundation.org/reagan-institute/events/",
+     event_link: '^https://www\.reaganfoundation\.org/events/(?!past$|speakers$)[a-z0-9-]+$',
+     checklist_skip: 'Simi Valley'}
 
 think_tanks_tech_policy:
-  - {id: cset,      name: CSET (Georgetown),            url: "https://cset.georgetown.edu/events/"}
-  - {id: scsp,      name: SCSP,                         url: "https://www.scsp.ai/events/"}
-  - {id: rand,      name: RAND,                         url: "https://www.rand.org/events.html", dc_only: true}
-  - {id: brookings, name: Brookings,                    url: "https://www.brookings.edu/events/"}
-  - {id: carnegie,  name: Carnegie Endowment,           url: "https://carnegieendowment.org/events"}
+  - {id: cset,      name: CSET (Georgetown),            url: "https://cset.georgetown.edu/events/",
+     event_link: '^https://cset\.georgetown\.edu/event/[a-z0-9-]+/?$'}
+  - {id: scsp,      name: SCSP,                         url: "https://www.scsp.ai/events/",
+     event_link: '^https://www\.scsp\.ai/event/[a-z0-9-]+/?$'}
+  # RAND Europe's events (/randeurope/...) are outside DC and left off the checklist.
+  - {id: rand,      name: RAND,                         url: "https://www.rand.org/events.html", dc_only: true,
+     event_link: '^https://www\.rand\.org/events/\d{4}/\d{2}/[a-z0-9-]+\.html$'}
+  - {id: brookings, name: Brookings,                    url: "https://www.brookings.edu/events/",
+     event_link: '^https://www\.brookings\.edu/events/[a-z0-9-]+/?$'}
+  - {id: carnegie,  name: Carnegie Endowment,           url: "https://carnegieendowment.org/events",
+     event_link: '^https://carnegieendowment\.org/(?:[a-z-]+/)?events/\d{4}/\d{2}/[^/?#]+$'}
+  # Potomac Institute for Policy Studies (Arlington): S&T policy, economic
+  # security and AI manufacturing webinars and forums.
+  - {id: potomac_inst, name: Potomac Institute,         url: "https://www.potomacinstitute.org/events",
+     event_link: '^https://www\.potomacinstitute\.org/(?:component/dpcalendar/event/\d+(?:\?calid=\d+)?|event/[a-z0-9-]+)$'}
 
 other_orgs:
   - {id: spacenews, name: SpaceNews,                    url: "https://spacenews.com/events/", fetch: browser}

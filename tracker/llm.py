@@ -74,20 +74,24 @@ NETWORKING_NOTE = (
     "hobbies) and events with no professional angle. ")
 
 
-def extract_events(source_name, text, today, until, dc_only=False, networking=False):
+def extraction_rules(today, until, dc_only=False, networking=False):
     where = ("Keep only events held in the Washington, DC area or online; "
              "drop events in other cities. " if dc_only else "")
     where += AUDIENCE_NOTE
     if networking:
         where += NETWORKING_NOTE
-    prompt = f"""Below is the text of the events page of {source_name}, captured on {today}.
-Links appear inline as `label <url>`.
-
-List every event dated from {today} to {until} inclusive. {where}Skip past events,
+    return f"""List every event dated from {today} to {until} inclusive. {where}Skip past events,
 recordings of past events, and navigation links. If the year is missing, infer it
 from today's date. Use the event's own page as `url` when one is linked, otherwise
 the registration link, otherwise an empty string. Use empty strings and empty lists
-for anything the page does not say. Do not invent speakers or details.
+for anything the page does not say. Do not invent speakers or details."""
+
+
+def extract_events(source_name, text, today, until, dc_only=False, networking=False):
+    prompt = f"""Below is the text of the events page of {source_name}, captured on {today}.
+Links appear inline as `label <url>`.
+
+{extraction_rules(today, until, dc_only, networking)}
 
 <page>
 {text}
@@ -101,12 +105,8 @@ SEARCH_TOOLS = [
 ]
 
 
-def search_text(focus, today, until, max_restarts=5):
-    """A search agent: Claude searches the web and reads event pages, then
-    writes up every event it found as plain text for extract_events().
-    Structured output can't be combined with web search citations, so the
-    write-up and the extraction are separate calls."""
-    prompt = f"""Today is {today}. Find upcoming events in the Washington, DC area
+def search_prompt(focus, today, until):
+    return f"""Today is {today}. Find upcoming events in the Washington, DC area
 (DC, Northern Virginia, suburban Maryland) dated {today} to {until}.
 
 {focus}
@@ -116,6 +116,14 @@ confirm, write one entry with: title, host, date, start time, venue or "online",
 whether it is in person, online or hybrid, speakers if listed, a one-sentence
 description, and the event or registration URL. Only include events you found on
 a real page; never guess dates or details. Skip events that are already over."""
+
+
+def search_text(focus, today, until, max_restarts=5):
+    """A search agent: Claude searches the web and reads event pages, then
+    writes up every event it found as plain text for extract_events().
+    Structured output can't be combined with web search citations, so the
+    write-up and the extraction are separate calls."""
+    prompt = search_prompt(focus, today, until)
     messages = [{"role": "user", "content": prompt}]
     for _ in range(max_restarts + 1):
         resp = client().beta.messages.create(
@@ -138,26 +146,9 @@ a real page; never guess dates or details. Skip events that are already over."""
     return "\n".join(b.text for b in resp.content if b.type == "text")
 
 
-def score_events(events, profile):
-    """Adds category, score (1-10) and reason to each event, in place."""
-    cats = profile["categories"]
-    schema = _obj({"scores": {"type": "array", "items": _obj({
-        "idx": {"type": "integer"},
-        "category": {"type": "string", "enum": [c["id"] for c in cats]},
-        "score": {"type": "integer", "description": "1 to 10"},
-        "reason": {"type": "string", "description": "One short sentence"},
-    })}})
-    cat_lines = "\n".join(f"- {c['id']}: {c['name']}" for c in cats)
-    for start in range(0, len(events), 40):
-        batch = events[start:start + 40]
-        listing = "\n\n".join(
-            f"[{i}] {e['source']} | {e['date']} {e.get('start_time', '')} | "
-            f"{e.get('format', '')} | {e.get('event_type', '')} | "
-            f"{'DC area' if e.get('dc_area') else 'outside DC'} | {e.get('location', '')}\n{e['title']}\n"
-            f"Speakers: {', '.join(e.get('speakers') or []) or 'not listed'}\n"
-            f"{e.get('summary', '')}"
-            for i, e in enumerate(batch))
-        prompt = f"""You are choosing which Washington events a reader should attend.
+def scoring_rules(profile):
+    cat_lines = "\n".join(f"- {c['id']}: {c['name']}" for c in profile["categories"])
+    return f"""You are choosing which Washington events a reader should attend.
 
 Reader: {profile['reader']}
 Interests: {profile['interests']}
@@ -172,7 +163,28 @@ Washington: rate an event outside the DC area highly only if it is a major confe
 or industry event worth traveling for. Happy hours and receptions where defense tech
 founders, investors or government buyers gather are valuable even without a program.
 Give the score, with a one-sentence
-reason naming the specific draw (a speaker, a topic, a buyer in the room).
+reason naming the specific draw (a speaker, a topic, a buyer in the room)."""
+
+
+def score_events(events, profile):
+    """Adds category, score (1-10) and reason to each event, in place."""
+    cats = profile["categories"]
+    schema = _obj({"scores": {"type": "array", "items": _obj({
+        "idx": {"type": "integer"},
+        "category": {"type": "string", "enum": [c["id"] for c in cats]},
+        "score": {"type": "integer", "description": "1 to 10"},
+        "reason": {"type": "string", "description": "One short sentence"},
+    })}})
+    for start in range(0, len(events), 40):
+        batch = events[start:start + 40]
+        listing = "\n\n".join(
+            f"[{i}] {e['source']} | {e['date']} {e.get('start_time', '')} | "
+            f"{e.get('format', '')} | {e.get('event_type', '')} | "
+            f"{'DC area' if e.get('dc_area') else 'outside DC'} | {e.get('location', '')}\n{e['title']}\n"
+            f"Speakers: {', '.join(e.get('speakers') or []) or 'not listed'}\n"
+            f"{e.get('summary', '')}"
+            for i, e in enumerate(batch))
+        prompt = f"""{scoring_rules(profile)}
 Return one entry per event, using its [idx].
 
 {listing}"""
